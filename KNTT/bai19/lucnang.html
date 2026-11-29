@@ -380,10 +380,10 @@
                 bird: {
                     aoa: 7.5,       // Góc nghiêng sải cánh (độ: -4 đến 22)
                     windSpeed: 42,  // Tốc độ luồng gió ngược (km/h: 10 đến 80)
-                    wingSpan: 1.8   // Sải cánh (m: 1.0 đến 2.5)
+                    wingSpan: 1.8   // Độ sải cánh chim (m: 1.0 đến 2.5)
                 }
             },
-            // Giá trị lực tính toán được (Newton)
+            // Giá trị lực tính toán tức thời
             forces: {
                 lift: 0,
                 weight: 0,
@@ -395,18 +395,33 @@
             }
         };
 
-        // Mảng hạt đường dòng khí/nước
+        // Mảng hạt đường dòng khí/nước dạng vạch đứt đều theo hàng & vòng xoáy động lực học
         let particles = [];
+        let vortices = [];
         function initParticles() {
             particles = [];
-            for (let i = 0; i < 65; i++) {
-                particles.push({
-                    x: Math.random() * 1200,
-                    y: Math.random() * 600,
-                    speedOffset: 0.75 + Math.random() * 0.5,
-                    size: 1.2 + Math.random() * 1.6
-                });
+            const cols = 16;
+            const rows = 14;
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    particles.push({
+                        colIndex: c,
+                        rowIndex: r,
+                        baseXRatio: c / cols,
+                        baseYRatio: (r + 0.5) / rows,
+                        x: (c / cols) * 1200,
+                        y: ((r + 0.5) / rows) * 600,
+                        speedOffset: 0.96 + ((r + c) % 3) * 0.02,
+                        size: 2.0
+                    });
+                }
             }
+
+            vortices = [
+                { phase: 0.0, radius: 22, yOffset: -18, driftX: 0.35, alpha: 0.24 },
+                { phase: 2.1, radius: 13, yOffset: 10, driftX: 0.28, alpha: 0.22 },
+                { phase: 4.2, radius: 18, yOffset: 26, driftX: 0.42, alpha: 0.20 }
+            ];
         }
 
         // Cấu hình giao diện & nội dung lý thuyết cho 4 chế độ
@@ -1088,41 +1103,39 @@
             gradBot.addColorStop(1, 'rgba(251, 146, 60, 0)');
             ctx.fillStyle = gradBot;
             ctx.beginPath();
-            ctx.ellipse(10, 30, 110, 40, 0, 0, Math.PI);
+            ctx.ellipse(10, 32, 110, 40, 0, 0, Math.PI);
             ctx.fill();
-
-            // Nhãn P thấp / P cao
-            if (intensity > 0.25) {
-                ctx.font = '600 11px Inter, sans-serif';
-                ctx.textAlign = 'center';
-                ctx.fillStyle = 'rgba(125, 211, 252, 0.9)';
-                ctx.fillText('Áp suất thấp (v lớn)', 10, -52);
-                ctx.fillStyle = 'rgba(253, 186, 116, 0.9)';
-                ctx.fillText('Áp suất cao (v nhỏ)', 10, 52);
-            }
 
             ctx.restore();
         }
 
-        // Vẽ các hạt đường dòng khí/nước thổi từ PHẢI sang TRÁI, đập vào đầu tròn bên phải và thoát ra đầu nhọn bên trái
+        // Vẽ các vạch dòng khí/nước nét đứt đều thổi từ PHẢI sang TRÁI kèm vòng xoáy động lực học như hình mẫu
         function drawStreamlines(w, h, objX, objY, flowSpeed, deflectionAngle, isWater = false) {
             if (!state.showStream) return;
             ctx.save();
-            const baseColor = isWater ? 'rgba(56, 189, 248, 0.6)' : 'rgba(226, 232, 240, 0.5)';
-            ctx.strokeStyle = baseColor;
-            ctx.fillStyle = baseColor;
+            const strokeColor = isWater ? 'rgba(56, 189, 248, 0.52)' : 'rgba(56, 189, 248, 0.46)';
+            const spacingX = Math.max(68, w / 12);
+            const stepMove = (flowSpeed * 0.042 + 1.15);
 
             particles.forEach(pt => {
-                // Hạt di chuyển từ PHẢI sang TRÁI (x giảm dần)
-                pt.x -= (flowSpeed * 0.048 + 1.4) * pt.speedOffset;
-                if (pt.x < -35) {
-                    pt.x = w + 25;
-                    pt.y = isWater ? (h * 0.55 + Math.random() * (h * 0.43)) : (Math.random() * h);
+                // Khởi tạo tọa độ tương đối theo kích thước khung hình hiện tại nếu cần
+                if (pt.x > w + spacingX || pt.x < -spacingX * 1.5) {
+                    pt.x = w + spacingX * 0.5;
+                    pt.y = isWater
+                        ? (h * 0.56 + pt.baseYRatio * (h * 0.41))
+                        : (h * 0.06 + pt.baseYRatio * (h * 0.88));
                 }
 
-                // Tính độ uốn cong khi đi qua vật thể từ phải sang trái:
-                // dx > 0: phía trước mũi tròn bên phải (luồng khí tách ra ôm lấy mặt trên & dưới)
-                // dx < 0: phía sau đuôi nhọn bên trái (luồng khí bị bẻ chếch xuống - downwash)
+                // Vạch dòng chảy di chuyển đều từ PHẢI sang TRÁI (x giảm dần)
+                pt.x -= stepMove * pt.speedOffset;
+                if (pt.x < -spacingX) {
+                    pt.x += Math.ceil((w + spacingX * 2) / spacingX) * spacingX;
+                    pt.y = isWater
+                        ? (h * 0.56 + pt.baseYRatio * (h * 0.41))
+                        : (h * 0.06 + pt.baseYRatio * (h * 0.88));
+                }
+
+                // Tính độ uốn cong mượt mà quanh vật thể (mũi đón gió bên phải, đuôi thoát dòng bên trái)
                 let renderY = pt.y;
                 const dx = pt.x - objX;
                 const dy = pt.y - objY;
@@ -1131,38 +1144,50 @@
                 if (dist < 145) {
                     const influence = (1 - dist / 145);
                     if (dx > 0) {
-                        // Tách dòng tại mép trước bo tròn bên phải
-                        renderY += (dy >= 0 ? 18 : -24) * influence;
+                        renderY += (dy >= 0 ? 14 : -18) * influence;
                     } else {
-                        // Hội tụ và bẻ hướng xuống dưới tại mép sau nhọn bên trái (Downwash)
-                        renderY += Math.sin(deflectionAngle) * 48 * influence + (dy >= 0 ? 8 : -10) * influence;
+                        renderY += Math.sin(deflectionAngle) * 38 * influence + (dy >= 0 ? 6 : -8) * influence;
                     }
                 }
 
-                // Nếu thất tốc (Stall > 16°), tạo xoáy rối phía sau mép trên cánh (dx < 0)
+                // Nếu thất tốc (Stall > 16°), tạo nhiễu xoáy phía sau mép trên cánh
                 if (state.forces.isStall && dx < 20 && dx > -165 && dy < 20 && dy > -75) {
-                    renderY += Math.sin(state.time * 16 + pt.x * 0.12) * 15;
+                    renderY += Math.sin(state.time * 16 + pt.x * 0.12) * 12;
                 }
 
-                const streakLen = Math.min(38, 12 + flowSpeed * 0.12);
-                const slopeY = (dx < 0 && dist < 145) ? Math.sin(deflectionAngle) * 9 : 0;
+                // Vẽ từng đoạn vạch nét đứt đều ngang theo hàng/cột
+                const dashLen = Math.min(26, Math.max(14, 16 + flowSpeed * 0.03));
+                const slopeY = (dx < 0 && dist < 145) ? Math.sin(deflectionAngle) * 5 : 0;
 
+                ctx.strokeStyle = strokeColor;
                 ctx.lineWidth = pt.size;
+                ctx.lineCap = 'round';
                 ctx.beginPath();
-                ctx.moveTo(pt.x + streakLen, renderY - slopeY);
-                ctx.lineTo(pt.x, renderY);
+                ctx.moveTo(pt.x - dashLen * 0.5, renderY + slopeY * 0.5);
+                ctx.lineTo(pt.x + dashLen * 0.5, renderY - slopeY * 0.5);
                 ctx.stroke();
-
-                // Vẽ đầu mũi tên nhỏ trên các hạt dòng chảy lớn để thấy rõ chiều gió từ phải sang trái
-                if (pt.size > 2.3) {
-                    ctx.beginPath();
-                    ctx.moveTo(pt.x, renderY);
-                    ctx.lineTo(pt.x + 5, renderY - 2.5);
-                    ctx.lineTo(pt.x + 5, renderY + 2.5);
-                    ctx.closePath();
-                    ctx.fill();
-                }
             });
+
+            // Vẽ các vòng xoáy khí động học (vortices) mờ đặc trưng quanh vùng cánh
+            vortices.forEach(v => {
+                const cycle = ((state.time * (0.22 + flowSpeed * 0.0012) * v.driftX + v.phase) % 1);
+                const vx = objX + 95 - cycle * 210;
+                const vy = objY + v.yOffset + Math.sin(cycle * Math.PI) * (deflectionAngle * 24);
+                const fade = Math.sin(cycle * Math.PI);
+
+                ctx.save();
+                ctx.translate(vx, vy);
+                ctx.strokeStyle = isWater
+                    ? `rgba(125, 211, 252, ${v.alpha * fade})`
+                    : `rgba(148, 163, 184, ${v.alpha * fade})`;
+                ctx.lineWidth = 1.6;
+                ctx.beginPath();
+                // Cung tròn xoáy mở nhẹ tạo cảm giác dòng chuyển động xoay tròn
+                ctx.arc(0, 0, v.radius, 0.25 * Math.PI, 1.85 * Math.PI);
+                ctx.stroke();
+                ctx.restore();
+            });
+
             ctx.restore();
         }
 

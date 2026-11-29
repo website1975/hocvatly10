@@ -1,0 +1,1763 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mô Phỏng Vật Lý: Lực Nâng & Phân Tích Lực</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a;
+            color: #f8fafc;
+            overflow-x: hidden;
+        }
+        /* Custom Range Slider */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            cursor: pointer;
+        }
+        input[type="range"]::-webkit-slider-runnable-track {
+            height: 8px;
+            border-radius: 999px;
+            background: #334155;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #38bdf8;
+            border: 3px solid #0f172a;
+            margin-top: -6px;
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.5);
+            transition: transform 0.15s ease, background-color 0.15s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+            background: #7dd3fc;
+        }
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.85);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(148, 163, 184, 0.15);
+        }
+        .canvas-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            min-height: 440px;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            border-radius: 0.75rem;
+        }
+        @keyframes pulse-warn {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+        .animate-stall {
+            animation: pulse-warn 1s infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Header & Navigation Tabs -->
+    <header class="bg-slate-900/95 border-b border-slate-800 sticky top-0 z-30 px-4 py-3 shadow-lg">
+        <div class="max-w-7xl mx-auto flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/20">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold bg-gradient-to-r from-sky-400 to-emerald-400 bg-clip-text text-transparent">
+                        Phòng Thí Nghiệm Vật Lý: Lực Nâng
+                    </h1>
+                    <p class="text-xs text-slate-400">Mô phỏng tương tác & Phân tích Vector lực trực quan</p>
+                </div>
+            </div>
+
+            <!-- 4 Simulation Mode Tabs -->
+            <nav class="grid grid-cols-2 sm:flex gap-2 bg-slate-800/80 p-1.5 rounded-xl border border-slate-700/60" id="mode-tabs">
+                <button data-mode="airplane" class="tab-btn active flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-sky-500 text-slate-950 shadow-md">
+                    <span>✈️</span> Cánh Máy Bay
+                </button>
+                <button data-mode="boat" class="tab-btn flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white hover:bg-slate-700/60">
+                    <span>🚤</span> Tàu Cánh Ngầm
+                </button>
+                <button data-mode="balloon" class="tab-btn flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white hover:bg-slate-700/60">
+                    <span>🎈</span> Khinh Khí Cầu
+                </button>
+                <button data-mode="bird" class="tab-btn flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white hover:bg-slate-700/60">
+                    <span>🦅</span> Chim Bay Lượn
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
+        
+        <!-- Left & Center Column: Simulation Canvas + Physics Explanation -->
+        <div class="lg:col-span-8 flex flex-col gap-4">
+            
+            <!-- Status Banner -->
+            <div id="status-banner" class="glass-panel rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-2 border-l-4 border-l-emerald-400">
+                <div class="flex items-center gap-2.5">
+                    <span id="status-dot" class="w-3 h-3 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]"></span>
+                    <span class="text-xs uppercase tracking-wider text-slate-400 font-semibold">Trạng thái:</span>
+                    <span id="status-text" class="text-sm sm:text-base font-bold text-emerald-300">Bay bằng ổn định (F_nâng ≈ P)</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button id="btn-level-flight" class="px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-xs font-semibold text-emerald-300 border border-emerald-500/40 transition flex items-center gap-1.5" title="Giảm lực nâng về bằng trọng lực (F_y = 0) để giữ cố định độ cao">
+                        <span>✈️</span> Bay bằng (F_y = 0)
+                    </button>
+                    <button id="btn-autopilot" class="px-3 py-1.5 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 text-xs font-semibold text-indigo-200 border border-indigo-500/40 transition flex items-center gap-1.5" title="Tự động điều chỉnh thông số khi mật độ/áp suất khí quyển thay đổi để giữ cố định độ cao">
+                        <span>🤖</span> Tự động giữ độ cao: Tắt
+                    </button>
+                    <button id="btn-balance" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-semibold text-sky-300 border border-slate-600 transition flex items-center gap-1.5" title="Tự động điều chỉnh thông số để đạt cân bằng lực">
+                        <span>⚖️</span> Cân bằng tự động
+                    </button>
+                    <button id="btn-reset" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300 border border-slate-700 transition">
+                        ↺ Đặt lại
+                    </button>
+                </div>
+            </div>
+
+            <!-- Simulation Canvas Wrapper -->
+            <div class="glass-panel rounded-2xl p-2 shadow-2xl relative flex-1 flex flex-col">
+                <div class="canvas-container flex-1" id="canvas-wrapper">
+                    <canvas id="simCanvas"></canvas>
+                    
+                    <!-- Legend Overlay (Top Left of Canvas) -->
+                    <div class="absolute top-3 left-3 bg-slate-900/80 backdrop-blur-md border border-slate-700/70 rounded-xl p-2.5 text-xs space-y-1.5 pointer-events-none select-none">
+                        <div class="font-bold text-slate-300 border-b border-slate-700 pb-1 mb-1">Chú giải Vector Lực</div>
+                        <div class="flex items-center gap-2">
+                            <span class="w-3.5 h-1 bg-emerald-400 rounded inline-block"></span>
+                            <span class="text-emerald-300 font-medium">F_nâng (Vuông góc gió)</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="w-3.5 h-1 bg-rose-500 rounded inline-block"></span>
+                            <span class="text-rose-300 font-medium">P (Trọng lực)</span>
+                        </div>
+                        <div class="flex items-center gap-2" id="legend-thrust">
+                            <span class="w-3.5 h-1 bg-purple-400 rounded inline-block"></span>
+                            <span class="text-purple-300 font-medium">F_đẩy (Lực đẩy)</span>
+                        </div>
+                        <div class="flex items-center gap-2" id="legend-drag">
+                            <span class="w-3.5 h-1 bg-amber-400 rounded inline-block"></span>
+                            <span class="text-amber-300 font-medium">F_cản (Song song gió)</span>
+                        </div>
+                        <div class="flex items-center gap-2" id="legend-aero">
+                            <span class="w-3.5 h-1 bg-cyan-300 rounded inline-block"></span>
+                            <span class="text-cyan-300 font-medium">R = F_nâng + F_cản</span>
+                        </div>
+                        <div class="flex items-center gap-2" id="legend-normal">
+                            <span class="w-3.5 h-0.5 border-t-2 border-dotted border-fuchsia-300 inline-block"></span>
+                            <span class="text-fuchsia-300 font-medium">N (⊥ cánh) & A (dọc cánh)</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="w-3.5 h-0.5 border-t-2 border-dashed border-yellow-300 inline-block"></span>
+                            <span class="text-yellow-200 font-medium">F_hợp lực (4 lực)</span>
+                        </div>
+                    </div>
+
+                    <!-- Altitude / Vertical Position Gauge (Top Right of Canvas) -->
+                    <div class="absolute top-3 right-3 bg-slate-900/80 backdrop-blur-md border border-slate-700/70 rounded-xl px-3 py-2 text-right pointer-events-none select-none">
+                        <div class="text-[11px] text-slate-400" id="gauge-label">Độ cao mô phỏng</div>
+                        <div class="text-base font-bold text-sky-400 font-mono" id="gauge-value">1,000 m</div>
+                    </div>
+
+                    <!-- Reference Frame Banner (Bottom of Canvas) -->
+                    <div class="absolute bottom-3 left-3 right-3 flex justify-center pointer-events-none select-none">
+                        <div id="ref-frame-badge" class="bg-slate-900/85 backdrop-blur-md border border-sky-500/30 rounded-full px-3.5 py-1 text-[11px] sm:text-xs text-sky-200 shadow-lg text-center">
+                            🧭 Hệ quy chiếu gắn với máy bay: Máy bay tiến sang phải (F_đẩy →), luồng gió tương đối thổi từ phải sang trái (← Gió) đập vào mép trước bo tròn
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Real-time Physics Explanation Card -->
+            <div class="glass-panel rounded-2xl p-4 sm:p-5 border border-sky-500/20">
+                <div class="flex items-start gap-3">
+                    <div class="w-9 h-9 rounded-lg bg-sky-500/20 text-sky-400 flex items-center justify-center shrink-0 mt-0.5 text-lg">
+                        💡
+                    </div>
+                    <div class="space-y-2 flex-1">
+                        <h3 class="text-sm sm:text-base font-bold text-sky-300" id="theory-title">
+                            Nguyên lý tạo ra Lực nâng trên Cánh máy bay
+                        </h3>
+                        <p class="text-xs sm:text-sm text-slate-300 leading-relaxed" id="theory-desc">
+                            Khi cánh máy bay nghiêng chếch một góc (góc tấn) đón luồng gió, mặt dưới cánh đẩy luồng không khí lệch hướng xuống dưới, đồng thời luồng khí đi qua mặt trên cong của cánh tăng tốc làm giảm áp suất (Nguyên lý Bernoulli). Sự chênh lệch áp suất (áp suất cao ở dưới, áp suất thấp ở trên) sinh ra <strong>Lực nâng (F_nâng)</strong> hướng lên vuông góc với luồng gió.
+                        </p>
+                        <div class="bg-slate-900/70 rounded-xl p-3 border border-slate-700/70 text-xs text-amber-200/90 flex items-start gap-2" id="dynamic-insight">
+                            <span class="font-bold text-amber-400 shrink-0">Phân tích hiện tại:</span>
+                            <span id="insight-text">Lực nâng đang cân bằng với trọng lực giúp máy bay duy trì độ cao ổn định.</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column: Controls, Vector Toggles & Quantitative Data -->
+        <div class="lg:col-span-4 flex flex-col gap-4">
+            
+            <!-- Sliders / Experiment Controls -->
+            <div class="glass-panel rounded-2xl p-4 sm:p-5 space-y-4">
+                <div class="flex items-center justify-between border-b border-slate-700/70 pb-2.5">
+                    <h2 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+                        <span>🎛️</span> Điều Chỉnh Thông Số
+                    </h2>
+                    <span class="text-xs px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 font-medium" id="mode-badge">Khí động học</span>
+                </div>
+
+                <!-- Dynamic Controls Container -->
+                <div id="controls-container" class="space-y-4">
+                    <!-- Populated via JS per mode -->
+                </div>
+            </div>
+
+            <!-- Quantitative Force Table -->
+            <div class="glass-panel rounded-2xl p-4 sm:p-5 space-y-3">
+                <h2 class="text-sm sm:text-base font-bold text-white flex items-center gap-2 border-b border-slate-700/70 pb-2.5">
+                    <span>📊</span> Phân Tích Định Lượng Các Lực
+                </h2>
+                
+                <div class="grid grid-cols-2 gap-2.5">
+                    <!-- Lift Force -->
+                    <div class="bg-slate-900/80 border border-emerald-500/30 rounded-xl p-3">
+                        <div class="text-xs text-emerald-400 font-semibold flex items-center justify-between">
+                            <span>Lực nâng (F_nâng)</span>
+                            <span>↑</span>
+                        </div>
+                        <div class="text-lg font-extrabold text-white font-mono mt-1" id="val-lift">0 N</div>
+                    </div>
+
+                    <!-- Gravity -->
+                    <div class="bg-slate-900/80 border border-rose-500/30 rounded-xl p-3">
+                        <div class="text-xs text-rose-400 font-semibold flex items-center justify-between">
+                            <span>Trọng lực (P)</span>
+                            <span>↓</span>
+                        </div>
+                        <div class="text-lg font-extrabold text-white font-mono mt-1" id="val-weight">0 N</div>
+                    </div>
+
+                    <!-- Thrust -->
+                    <div class="bg-slate-900/80 border border-purple-500/30 rounded-xl p-3" id="card-thrust">
+                        <div class="text-xs text-purple-400 font-semibold flex items-center justify-between">
+                            <span>Lực đẩy (F_đẩy)</span>
+                            <span>→</span>
+                        </div>
+                        <div class="text-lg font-extrabold text-white font-mono mt-1" id="val-thrust">0 N</div>
+                    </div>
+
+                    <!-- Drag -->
+                    <div class="bg-slate-900/80 border border-amber-500/30 rounded-xl p-3" id="card-drag">
+                        <div class="text-xs text-amber-400 font-semibold flex items-center justify-between">
+                            <span>Lực cản (F_cản)</span>
+                            <span>←</span>
+                        </div>
+                        <div class="text-lg font-extrabold text-white font-mono mt-1" id="val-drag">0 N</div>
+                    </div>
+                </div>
+
+                <!-- Net Vertical & Total Force Summary -->
+                <div class="bg-slate-900/90 border border-yellow-400/30 rounded-xl p-3 flex items-center justify-between">
+                    <div>
+                        <div class="text-xs text-yellow-300 font-semibold">Hợp lực tổng hợp (|F_hợp lực|)</div>
+                        <div class="text-[11px] text-slate-400" id="net-formula">F_x = F_đẩy - F_cản | F_y = F_nâng - P</div>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-base sm:text-lg font-extrabold font-mono text-yellow-300" id="val-net">0 N</div>
+                        <div class="text-[10px] font-mono text-slate-400" id="val-net-components">Fx: 0 N | Fy: 0 N</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Visual Layer Toggles -->
+            <div class="glass-panel rounded-2xl p-4 sm:p-5 space-y-3">
+                <h2 class="text-sm sm:text-base font-bold text-white flex items-center gap-2 border-b border-slate-700/70 pb-2">
+                    <span>👁️</span> Tùy Chọn Hiển Thị Trực Quan
+                </h2>
+                <div class="grid grid-cols-2 gap-2 text-xs">
+                    <label class="flex items-center gap-2 bg-slate-800/70 p-2.5 rounded-lg cursor-pointer hover:bg-slate-800 transition select-none">
+                        <input type="checkbox" id="chk-lift" checked class="accent-emerald-400 w-4 h-4 rounded">
+                        <span class="text-emerald-300 font-medium">Vector F_nâng</span>
+                    </label>
+                    <label class="flex items-center gap-2 bg-slate-800/70 p-2.5 rounded-lg cursor-pointer hover:bg-slate-800 transition select-none">
+                        <input type="checkbox" id="chk-weight" checked class="accent-rose-500 w-4 h-4 rounded">
+                        <span class="text-rose-300 font-medium">Vector Trọng lực P</span>
+                    </label>
+                    <label class="flex items-center gap-2 bg-slate-800/70 p-2.5 rounded-lg cursor-pointer hover:bg-slate-800 transition select-none">
+                        <input type="checkbox" id="chk-horiz" checked class="accent-purple-400 w-4 h-4 rounded">
+                        <span class="text-purple-300 font-medium">F_đẩy & F_cản</span>
+                    </label>
+                    <label class="flex items-center gap-2 bg-slate-800/70 p-2.5 rounded-lg cursor-pointer hover:bg-slate-800 transition select-none">
+                        <input type="checkbox" id="chk-net" checked class="accent-yellow-400 w-4 h-4 rounded">
+                        <span class="text-yellow-200 font-medium">F_hợp lực (4 lực)</span>
+                    </label>
+                    <label class="flex items-center gap-2 bg-slate-800/70 p-2.5 rounded-lg cursor-pointer hover:bg-slate-800 transition select-none">
+                        <input type="checkbox" id="chk-aero" checked class="accent-cyan-400 w-4 h-4 rounded">
+                        <span class="text-cyan-300 font-medium">HBH: R = F_nâng + F_cản</span>
+                    </label>
+                    <label class="flex items-center gap-2 bg-slate-800/70 p-2.5 rounded-lg cursor-pointer hover:bg-slate-800 transition select-none">
+                        <input type="checkbox" id="chk-normal" checked class="accent-fuchsia-400 w-4 h-4 rounded">
+                        <span class="text-fuchsia-300 font-medium">HBH: R = N + A (⊥/∥ cánh)</span>
+                    </label>
+                    <label class="flex items-center gap-2 bg-slate-800/70 p-2.5 rounded-lg cursor-pointer hover:bg-slate-800 transition select-none">
+                        <input type="checkbox" id="chk-stream" checked class="accent-sky-400 w-4 h-4 rounded">
+                        <span class="text-sky-300 font-medium">Đường dòng chảy</span>
+                    </label>
+                    <label class="flex items-center gap-2 bg-slate-800/70 p-2.5 rounded-lg cursor-pointer hover:bg-slate-800 transition select-none">
+                        <input type="checkbox" id="chk-pressure" checked class="accent-indigo-400 w-4 h-4 rounded">
+                        <span class="text-indigo-300 font-medium">Vùng áp suất</span>
+                    </label>
+                    <label class="flex items-center gap-2 bg-slate-800/70 p-2.5 rounded-lg cursor-pointer hover:bg-slate-800 transition select-none">
+                        <input type="checkbox" id="chk-grid" checked class="accent-slate-400 w-4 h-4 rounded">
+                        <span class="text-slate-300 font-medium">Lưới tọa độ (Oxy)</span>
+                    </label>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <script>
+        /**
+         * ỨNG DỤNG MÔ PHỎNG LỰC NÂNG & PHÂN TÍCH LỰC VẬT LÝ
+         * Tác giả: Gemini Physics Studio
+         */
+
+        const canvas = document.getElementById('simCanvas');
+        const ctx = canvas.getContext('2d');
+        const wrapper = document.getElementById('canvas-wrapper');
+
+        // Trạng thái toàn cục của ứng dụng
+        const state = {
+            mode: 'airplane', // 'airplane' | 'boat' | 'balloon' | 'bird'
+            autopilot: false, // Chế độ tự động giữ độ cao khi áp suất / mật độ không khí biến đổi
+            autopilotAction: '', // Mô tả hành động hiệu chỉnh tức thời của hệ thống tự động
+            objectY: 0,       // Độ lệch vị trí thẳng đứng trên canvas (-120 đến +120 px)
+            velocityY: 0,     // Vận tốc dịch chuyển thẳng đứng mô phỏng
+            time: 0,
+            // Tùy chọn hiển thị
+            showLift: true,
+            showWeight: true,
+            showHoriz: true,
+            showNet: true,
+            showAero: true,
+            showNormal: true,
+            showStream: true,
+            showPressure: true,
+            showGrid: true,
+            // Thông số riêng cho từng chế độ
+            params: {
+                airplane: {
+                    aoa: 6.5,       // Góc tấn (-5 đến 25 độ)
+                    speed: 235,     // Vận tốc gió / máy bay (km/h: 60 đến 420)
+                    thrust: 2450,   // Lực đẩy động cơ (N: 200 đến 12000)
+                    density: 1.225  // Mật độ không khí (kg/m3: 0.45 đến 1.225)
+                },
+                boat: {
+                    speed: 38,      // Tốc độ tàu (km/h: 0 đến 80)
+                    cargo: 1000,    // Tải trọng hàng hóa (kg: 0 đến 3000)
+                    foilAngle: 5.5  // Góc nghiêng cánh ngầm (độ: 0 đến 12)
+                },
+                balloon: {
+                    temp: 98,       // Nhiệt độ khí nóng trong bóng (°C: 25 đến 140)
+                    payload: 350,   // Khối lượng giỏ + hành khách (kg: 100 đến 800)
+                    wind: 12        // Gió ngang nhẹ (km/h: 0 đến 30)
+                },
+                bird: {
+                    aoa: 7.5,       // Góc nghiêng sải cánh (độ: -4 đến 22)
+                    windSpeed: 42,  // Tốc độ luồng gió ngược (km/h: 10 đến 80)
+                    wingSpan: 1.8   // Sải cánh (m: 1.0 đến 2.5)
+                }
+            },
+            // Giá trị lực tính toán được (Newton)
+            forces: {
+                lift: 0,
+                weight: 0,
+                thrust: 0,
+                drag: 0,
+                netX: 0,
+                netY: 0,
+                isStall: false
+            }
+        };
+
+        // Mảng hạt đường dòng khí/nước
+        let particles = [];
+        function initParticles() {
+            particles = [];
+            for (let i = 0; i < 65; i++) {
+                particles.push({
+                    x: Math.random() * 1200,
+                    y: Math.random() * 600,
+                    speedOffset: 0.75 + Math.random() * 0.5,
+                    size: 1.2 + Math.random() * 1.6
+                });
+            }
+        }
+
+        // Cấu hình giao diện & nội dung lý thuyết cho 4 chế độ
+        const modeConfigs = {
+            airplane: {
+                badge: 'Khí động học',
+                refFrameText: '🧭 Hệ quy chiếu gắn với máy bay: Máy bay tiến sang phải (F_đẩy →), luồng gió tương đối thổi từ phải sang trái (← Gió) đập vào mép trước bo tròn',
+                theoryTitle: 'Nguyên lý Lực nâng trên Cánh máy bay (Airfoil)',
+                theoryDesc: 'Mép trước bo tròn của cánh hướng về phía trước (bên phải) để đón luồng khí êm ái. Khi cánh nghiêng một góc tấn α dương, mặt dưới cánh đẩy luồng khí lệch xuống dưới (Định luật III Newton), đồng thời luồng khí qua mặt trên cong tăng tốc làm giảm áp suất tĩnh (Nguyên lý Bernoulli). Chênh lệch áp suất sinh ra Lực nâng (F_nâng) hướng lên. Nếu góc tấn > 16°, dòng khí tách lớp gây Thất tốc (Stall)!',
+                hasHoriz: true,
+                gaugeLabel: 'Độ cao bay mô phỏng',
+                controls: [
+                    { id: 'aoa', label: 'Góc nghiêng cánh (Góc tấn α)', min: -5, max: 25, step: 0.5, unit: '°' },
+                    { id: 'speed', label: 'Tốc độ luồng gió / máy bay (v)', min: 60, max: 420, step: 5, unit: ' km/h' },
+                    { id: 'thrust', label: 'Lực đẩy động cơ (F_đẩy)', min: 200, max: 12000, step: 100, unit: ' N' },
+                    { id: 'density', label: 'Mật độ không khí (ρ)', min: 0.45, max: 1.225, step: 0.025, unit: ' kg/m³' }
+                ]
+            },
+            boat: {
+                badge: 'Thủy động lực học',
+                refFrameText: '🧭 Hệ quy chiếu gắn với tàu: Tàu tiến sang phải (F_đẩy →), dòng nước tương đối chảy từ phải sang trái (← Nước) lướt qua cánh ngầm',
+                theoryTitle: 'Lực đẩy Archimedes & Lực nâng Thủy động trên Tàu thuyền',
+                theoryDesc: 'Khi tàu đứng yên hoặc chạy chậm, trọng lực (P) của tàu được cân bằng bởi lực đẩy Archimedes (F_A) do phần thân tàu chìm trong nước chiếm chỗ. Khi tàu tăng tốc tiến về phía phải, dòng nước chảy từ phải sang trái qua các cánh ngầm nghiêng dưới đáy tạo ra lực nâng thủy động lực học cực lớn, nhấc bổng thân tàu lên khỏi mặt nước để giảm lực cản!',
+                hasHoriz: true,
+                gaugeLabel: 'Độ nổi thân tàu',
+                controls: [
+                    { id: 'speed', label: 'Tốc độ lướt của tàu (v)', min: 0, max: 80, step: 1, unit: ' km/h' },
+                    { id: 'cargo', label: 'Tải trọng hàng hóa thêm', min: 0, max: 3000, step: 50, unit: ' kg' },
+                    { id: 'foilAngle', label: 'Góc nghiêng cánh ngầm', min: 0, max: 12, step: 0.5, unit: '°' }
+                ]
+            },
+            balloon: {
+                badge: 'Khí tĩnh học',
+                refFrameText: '🧭 Hệ quy chiếu mặt đất: Khinh khí cầu chịu lực đẩy Archimedes hướng thẳng đứng lên trên (↑) và trọng lực P hướng xuống (↓)',
+                theoryTitle: 'Lực nâng Archimedes trong Không khí của Khinh khí cầu',
+                theoryDesc: 'Khi đầu đốt làm nóng không khí bên trong khinh khí cầu, không khí giãn nở và thoát bớt ra ngoài, khiến khối lượng riêng của khí nóng nhỏ hơn không khí lạnh xung quanh. Theo nguyên lý Archimedes, khối không khí xung quanh đẩy khinh khí cầu hướng thẳng đứng lên trên với lực nâng F_nâng = ρ_không_khí · g · V. Khi F_nâng > P, khinh khí cầu bay lên cao.',
+                hasHoriz: false,
+                gaugeLabel: 'Độ cao khinh khí cầu',
+                controls: [
+                    { id: 'temp', label: 'Nhiệt độ khí nóng trong bóng (T)', min: 25, max: 140, step: 1, unit: ' °C' },
+                    { id: 'payload', label: 'Tải trọng giỏ & hành khách', min: 100, max: 800, step: 10, unit: ' kg' },
+                    { id: 'wind', label: 'Tốc độ gió thổi ngang', min: 0, max: 30, step: 1, unit: ' km/h' }
+                ]
+            },
+            bird: {
+                badge: 'Sinh học & Khí động',
+                refFrameText: '🧭 Hệ quy chiếu gắn với chim: Chim lướt về phía phải (→), luồng gió ngược thổi từ phải sang trái (← Gió) đón mép trước sải cánh',
+                theoryTitle: 'Cơ chế Bay Lượn của Chim trong Tự nhiên',
+                theoryDesc: 'Đôi cánh của chim có tiết diện khí động học cong vồng tự nhiên tương tự cánh máy bay với mép trước bo tròn hướng về phía đầu chim (bên phải). Khi chim dang rộng cánh đón luồng gió ngược từ phải sang trái, sự chênh lệch áp suất giữa mặt trên và mặt dưới cánh tạo ra lực nâng giúp chim lướt đi êm ái mà không cần vỗ cánh.',
+                hasHoriz: true,
+                gaugeLabel: 'Độ cao lượn của chim',
+                controls: [
+                    { id: 'aoa', label: 'Góc nghiêng sải cánh (α)', min: -4, max: 22, step: 0.5, unit: '°' },
+                    { id: 'windSpeed', label: 'Tốc độ luồng gió ngược (v)', min: 10, max: 80, step: 1, unit: ' km/h' },
+                    { id: 'wingSpan', label: 'Độ sải cánh chim (b)', min: 1.0, max: 2.5, step: 0.1, unit: ' m' }
+                ]
+            }
+        };
+
+        // Render các thanh trượt điều khiển theo chế độ đang chọn
+        function renderControls() {
+            const cfg = modeConfigs[state.mode];
+            const container = document.getElementById('controls-container');
+            document.getElementById('mode-badge').textContent = cfg.badge;
+            document.getElementById('ref-frame-badge').textContent = cfg.refFrameText;
+            document.getElementById('theory-title').textContent = cfg.theoryTitle;
+            document.getElementById('theory-desc').textContent = cfg.theoryDesc;
+            document.getElementById('gauge-label').textContent = cfg.gaugeLabel;
+
+            // Ẩn/hiện thẻ lực đẩy/cản tùy chế độ
+            const showH = cfg.hasHoriz;
+            document.getElementById('card-thrust').style.opacity = showH ? '1' : '0.45';
+            document.getElementById('card-drag').style.opacity = showH ? '1' : '0.45';
+            document.getElementById('legend-thrust').style.display = showH ? 'flex' : 'none';
+            document.getElementById('legend-drag').style.display = showH ? 'flex' : 'none';
+            document.getElementById('legend-aero').style.display = showH ? 'flex' : 'none';
+            document.getElementById('legend-normal').style.display = (state.mode === 'airplane' || state.mode === 'bird') ? 'flex' : 'none';
+
+            container.innerHTML = '';
+            cfg.controls.forEach(ctrl => {
+                const val = state.params[state.mode][ctrl.id];
+                const div = document.createElement('div');
+                div.className = 'space-y-1.5 bg-slate-900/60 p-3 rounded-xl border border-slate-700/50';
+                div.innerHTML = `
+                    <div class="flex justify-between items-center text-xs sm:text-sm">
+                        <label for="slider-${ctrl.id}" class="font-medium text-slate-200">${ctrl.label}</label>
+                        <span id="label-${ctrl.id}" class="font-mono font-bold text-sky-400 bg-sky-950/80 px-2 py-0.5 rounded border border-sky-500/30">
+                            ${val}${ctrl.unit}
+                        </span>
+                    </div>
+                    <input type="range" id="slider-${ctrl.id}" min="${ctrl.min}" max="${ctrl.max}" step="${ctrl.step}" value="${val}" class="w-full">
+                    <div class="flex justify-between text-[10px] text-slate-500 font-mono">
+                        <span>${ctrl.min}${ctrl.unit}</span>
+                        <span>${ctrl.max}${ctrl.unit}</span>
+                    </div>
+                `;
+                container.appendChild(div);
+
+                const slider = div.querySelector(`#slider-${ctrl.id}`);
+                const label = div.querySelector(`#label-${ctrl.id}`);
+                slider.addEventListener('input', (e) => {
+                    const newVal = parseFloat(e.target.value);
+                    state.params[state.mode][ctrl.id] = newVal;
+                    label.textContent = `${newVal}${ctrl.unit}`;
+                    updatePhysics();
+                });
+            });
+        }
+
+        // Tính toán vật lý thời gian thực cho từng mô hình
+        function updatePhysics() {
+            const m = state.mode;
+            const p = state.params[m];
+            const f = state.forces;
+            f.isStall = false;
+            state.autopilotAction = '';
+
+            // Cơ chế tự động giữ độ cao khi bay vào vùng mật độ / áp suất không khí thấp hơn
+            if (state.autopilot) {
+                if (m === 'airplane') {
+                    const v = p.speed / 3.6;
+                    const rho = p.density;
+                    const area = 16.0;
+                    const weight = 1250 * 9.81;
+                    const qS = 0.5 * rho * v * v * area;
+                    if (qS > 0) {
+                        const targetCl = weight / qS;
+                        let idealAoa = (targetCl - 0.25) / 0.095;
+                        // Nếu góc tấn cần thiết vượt ngưỡng thất tốc 16°, tự tăng tốc độ để giữ lực nâng an toàn
+                        if (idealAoa > 15.5) {
+                            idealAoa = 12.0;
+                            const clSafe = 0.25 + 0.095 * idealAoa;
+                            const neededV = Math.sqrt(weight / (0.5 * rho * area * clSafe));
+                            p.speed = Math.max(60, Math.min(420, Number((neededV * 3.6).toFixed(1))));
+                        }
+                        p.aoa = Math.max(-5, Math.min(15.5, Number(idealAoa.toFixed(1))));
+                        // Đồng bộ lực đẩy động cơ theo lực cản để duy trì tốc độ ổn định
+                        const clNow = 0.25 + 0.095 * p.aoa;
+                        const cdNow = 0.028 + 0.045 * clNow * clNow;
+                        p.thrust = Math.round(0.5 * rho * v * v * area * cdNow);
+                        state.autopilotAction = `Tự động chỉnh góc tấn α = ${p.aoa}° & lực đẩy ${p.thrust} N bù mật độ ρ = ${rho} kg/m³`;
+                    }
+                } else if (m === 'balloon') {
+                    const volume = 2600;
+                    const rhoAirOut = 1.225;
+                    const T_out = 288.15;
+                    const envelopeMass = 260;
+                    const neededHotAirMass = Math.max(0, (rhoAirOut * volume) - (envelopeMass + p.payload));
+                    const neededRhoIn = Math.max(0.2, neededHotAirMass / volume);
+                    const neededTempK = (T_out * rhoAirOut) / neededRhoIn;
+                    p.temp = Math.max(25, Math.min(140, Math.round(neededTempK - 273.15)));
+                    state.autopilotAction = `Tự động điều chỉnh đầu đốt lên ${p.temp}°C giữ cân bằng lực nâng`;
+                } else if (m === 'bird') {
+                    const v = p.windSpeed / 3.6;
+                    const rho = 1.225;
+                    const wingArea = p.wingSpan * 0.28;
+                    const weight = 1.65 * 9.81;
+                    const qS = 0.5 * rho * v * v * wingArea;
+                    if (qS > 0) {
+                        const targetCl = weight / qS;
+                        const idealAoa = (targetCl - 0.32) / 0.085;
+                        p.aoa = Math.max(-4, Math.min(16, Number(idealAoa.toFixed(1))));
+                        state.autopilotAction = `Tự động chỉnh góc sải cánh α = ${p.aoa}° giữ độ cao lượn`;
+                    }
+                } else if (m === 'boat') {
+                    p.foilAngle = 5.5;
+                    state.autopilotAction = `Tự động giữ góc cánh ngầm ${p.foilAngle}° ổn định độ nổi`;
+                }
+                syncSliderValuesToUI();
+            }
+
+            if (m === 'airplane') {
+                // Mô hình cánh máy bay thực tế (tỷ lệ thu nhỏ chuẩn vật lý)
+                const v = p.speed / 3.6; // m/s
+                const rho = p.density;
+                const area = 16.0; // m² diện tích cánh
+                const mass = 1250; // kg
+                f.weight = mass * 9.81;
+
+                // Hệ số lực nâng Cl theo góc tấn (tuyến tính đến 16°, sau đó thất tốc)
+                let cl = 0;
+                if (p.aoa <= 16) {
+                    cl = 0.25 + 0.095 * p.aoa;
+                } else {
+                    f.isStall = true;
+                    // Sụt giảm lực nâng mạnh khi thất tốc
+                    cl = Math.max(0.35, 1.77 - (p.aoa - 16) * 0.16);
+                }
+                cl = Math.max(-0.3, cl);
+
+                // Lực nâng: L = 0.5 * rho * v^2 * S * Cl
+                f.lift = 0.5 * rho * v * v * area * cl;
+
+                // Hệ số lực cản Cd tăng theo bình phương Cl và tăng vọt khi thất tốc
+                let cd = 0.028 + 0.045 * cl * cl + (f.isStall ? (p.aoa - 16) * 0.035 : 0);
+                f.drag = 0.5 * rho * v * v * area * cd;
+
+                // Lực đẩy động cơ lấy trực tiếp từ thanh trượt người dùng điều chỉnh
+                f.thrust = p.thrust;
+
+                f.netY = f.lift - f.weight;
+                f.netX = f.thrust - f.drag;
+            } 
+            else if (m === 'boat') {
+                // Mô hình tàu cánh ngầm / tàu lướt trên mặt nước
+                const v = p.speed / 3.6; // m/s
+                const rhoWater = 1000; // kg/m³
+                const baseMass = 1800; // kg thân tàu
+                const totalMass = baseMass + p.cargo;
+                f.weight = totalMass * 9.81;
+
+                // Lực nâng thủy động từ cánh ngầm: F_hydro = 0.5 * rho * v^2 * S_foil * Cl
+                const foilArea = 0.85; // m²
+                const cl = 0.15 + p.foilAngle * 0.085;
+                const hydroLift = 0.5 * rhoWater * v * v * foilArea * cl;
+
+                // Lực đẩy Archimedes từ phần thân chìm (tự bù trừ khi tàu hạ thấp xuống nước)
+                // Khi tàu nhô lên cao (hydroLift lớn), phần thân chìm giảm nên F_A giảm
+                const maxArchimedes = f.weight * 1.35;
+                const submergenceFactor = Math.max(0, Math.min(1, 1 - (hydroLift / f.weight) * 0.85));
+                const archimedesForce = Math.min(maxArchimedes, f.weight * submergenceFactor + (p.speed === 0 ? f.weight - hydroLift : 0));
+
+                // Tổng lực nâng hướng lên = Lực đẩy Archimedes + Lực nâng thủy động
+                if (p.speed < 5) {
+                    // Trạng thái nổi tĩnh trên mặt nước: F_A cân bằng với P (trừ khi quá tải chìm)
+                    f.lift = Math.min(f.weight * 1.15, f.weight);
+                } else {
+                    f.lift = archimedesForce + hydroLift;
+                }
+
+                // Lực cản nước giảm khi thân tàu được nhấc lên khỏi mặt nước
+                const hullDragFactor = Math.max(0.25, submergenceFactor);
+                f.drag = 0.5 * rhoWater * v * v * 0.45 * hullDragFactor + 120 * v;
+                f.thrust = p.speed > 0 ? f.drag : 0;
+
+                f.netY = f.lift - f.weight;
+                f.netX = f.thrust - f.drag;
+            } 
+            else if (m === 'balloon') {
+                // Mô hình khinh khí cầu khí nóng
+                const volume = 2600; // m³ thể tích bóng
+                const rhoAirOut = 1.225; // kg/m³ (ở 15°C)
+                const T_out = 288.15; // Kelvin (15°C)
+                const T_in = p.temp + 273.15; // Kelvin
+
+                // Mật độ khí nóng bên trong bóng theo định luật khí lý tưởng: rho_in = rho_out * (T_out / T_in)
+                const rhoAirIn = rhoAirOut * (T_out / T_in);
+
+                // Lực đẩy Archimedes của không khí lên vỏ bóng: F_A = rho_out * V * g
+                const archimedesAir = rhoAirOut * volume * 9.81;
+
+                // Trọng lượng vỏ bóng + giỏ + hành khách + khối lượng khí nóng bên trong
+                const envelopeMass = 260; // kg vỏ bóng & đầu đốt
+                const hotAirMass = rhoAirIn * volume;
+                const totalWeight = (envelopeMass + p.payload + hotAirMass) * 9.81;
+
+                // Để dễ hiểu cho học sinh: F_nâng ròng của khí nóng = F_Archimedes - P_khí_nóng, hoặc biểu diễn F_Archimedes vs Tổng P
+                // Ở đây ta biểu diễn trực quan nhất: F_nâng = Lực đẩy Archimedes của không khí, P = Tổng trọng lượng (vỏ + tải + khí nóng)
+                f.lift = archimedesAir;
+                f.weight = totalWeight;
+
+                const vWind = p.wind / 3.6;
+                f.drag = 0.5 * rhoAirOut * vWind * vWind * 18;
+                f.thrust = f.drag; // Trôi theo gió
+
+                f.netY = f.lift - f.weight;
+                f.netX = 0;
+            } 
+            else if (m === 'bird') {
+                // Mô hình chim bay lượn
+                const v = p.windSpeed / 3.6; // m/s
+                const rho = 1.225;
+                const wingArea = p.wingSpan * 0.28; // m²
+                const birdMass = 1.65; // kg (như chim đại bàng / hải âu lớn)
+                f.weight = birdMass * 9.81;
+
+                let cl = 0;
+                if (p.aoa <= 17) {
+                    cl = 0.32 + 0.085 * p.aoa;
+                } else {
+                    f.isStall = true;
+                    cl = Math.max(0.3, 1.76 - (p.aoa - 17) * 0.18);
+                }
+                cl = Math.max(-0.2, cl);
+
+                f.lift = 0.5 * rho * v * v * wingArea * cl;
+                const cd = 0.035 + 0.05 * cl * cl + (f.isStall ? (p.aoa - 17) * 0.04 : 0);
+                f.drag = 0.5 * rho * v * v * wingArea * cd;
+                // Khi bay lượn, thành phần trọng lực theo phương nghiêng tạo lực đẩy tới trước
+                f.thrust = f.drag * Math.cos(p.aoa * Math.PI / 180);
+
+                f.netY = f.lift - f.weight;
+                f.netX = f.thrust - f.drag;
+            }
+
+            updateUIReadouts();
+        }
+
+        // Đồng bộ giá trị thanh trượt khi chế độ tự động thay đổi thông số
+        function syncSliderValuesToUI() {
+            const cfg = modeConfigs[state.mode];
+            cfg.controls.forEach(ctrl => {
+                const slider = document.getElementById(`slider-${ctrl.id}`);
+                const label = document.getElementById(`label-${ctrl.id}`);
+                const val = state.params[state.mode][ctrl.id];
+                if (slider) slider.value = val;
+                if (label) label.textContent = `${val}${ctrl.unit}`;
+            });
+        }
+
+        // Định dạng số Newton / kN dễ đọc
+        function formatForce(newtons) {
+            const absN = Math.abs(newtons);
+            if (absN >= 10000) {
+                return (newtons / 1000).toFixed(2) + ' kN';
+            }
+            return newtons.toFixed(1) + ' N';
+        }
+
+        // Cập nhật bảng số liệu & hộp giải thích trạng thái
+        function updateUIReadouts() {
+            const f = state.forces;
+            document.getElementById('val-lift').textContent = formatForce(f.lift);
+            document.getElementById('val-weight').textContent = formatForce(f.weight);
+            document.getElementById('val-thrust').textContent = formatForce(f.thrust);
+            document.getElementById('val-drag').textContent = formatForce(f.drag);
+
+            const totalNet = Math.hypot(f.netX, f.netY);
+            const signX = f.netX > 1 ? '+' : '';
+            const signY = f.netY > 1 ? '+' : '';
+            document.getElementById('val-net').textContent = formatForce(totalNet);
+            document.getElementById('val-net-components').textContent = `Fx: ${signX}${formatForce(f.netX)} | Fy: ${signY}${formatForce(f.netY)}`;
+
+            const banner = document.getElementById('status-banner');
+            const dot = document.getElementById('status-dot');
+            const statusText = document.getElementById('status-text');
+            const insightText = document.getElementById('insight-text');
+
+            // Ngưỡng cân bằng tùy quy mô lực của vật
+            const tolerance = Math.max(2.0, f.weight * 0.035);
+            const isHorizBalanced = Math.abs(f.netX) <= Math.max(50, f.drag * 0.05);
+
+            banner.classList.remove('animate-stall');
+
+            if (f.isStall) {
+                banner.style.borderLeftColor = '#f43f5e';
+                dot.className = 'w-3 h-3 rounded-full bg-rose-500 shadow-[0_0_10px_#f43f5e]';
+                statusText.className = 'text-sm sm:text-base font-bold text-rose-400';
+                statusText.textContent = '⚠️ CẢNH BÁO THẤT TỐC (STALL)! Lực nâng sụt giảm mạnh';
+                banner.classList.add('animate-stall');
+                insightText.textContent = 'Góc nghiêng cánh quá lớn khiến luồng không khí từ phải sang trái bị xoáy rối và tách khỏi mặt trên cánh. Lực nâng giảm đột ngột trong khi lực cản tăng vọt làm vật rơi xuống!';
+            } else if (state.autopilot) {
+                banner.style.borderLeftColor = '#818cf8';
+                dot.className = 'w-3 h-3 rounded-full bg-indigo-400 shadow-[0_0_10px_#818cf8]';
+                statusText.className = 'text-sm sm:text-base font-bold text-indigo-300';
+                statusText.textContent = '🤖 Tự động giữ độ cao đang hoạt động (F_nâng ≈ P)';
+                insightText.textContent = `${state.autopilotAction}. Nhờ phản hồi liên tục, lực nâng luôn được bù đắp để giữ độ cao ổn định khi áp suất/mật độ khí quyển thay đổi.`;
+            } else if (f.netY > tolerance) {
+                banner.style.borderLeftColor = '#38bdf8';
+                dot.className = 'w-3 h-3 rounded-full bg-sky-400 shadow-[0_0_8px_#38bdf8]';
+                statusText.className = 'text-sm sm:text-base font-bold text-sky-300';
+                statusText.textContent = state.mode === 'boat'
+                    ? 'Đang nâng thân tàu lên cao (F_nâng > P)'
+                    : 'Đang bay lên / Tăng độ cao (F_nâng > P)';
+                
+                if (state.mode === 'airplane') {
+                    insightText.textContent = 'Luồng gió từ phải sang trái đập vào mép trước bo tròn của cánh nghiêng góc dương, tạo Lực nâng (F_nâng) thắng Trọng lực (P), đẩy máy bay vút lên cao.';
+                } else if (state.mode === 'boat') {
+                    insightText.textContent = 'Tốc độ cao giúp cánh ngầm tạo lực nâng thủy động lớn (F_nâng > P), nâng bổng thân tàu lên khỏi mặt nước để lướt nhanh và giảm lực cản.';
+                } else if (state.mode === 'balloon') {
+                    insightText.textContent = 'Nhiệt độ cao làm không khí bên trong bóng loãng và nhẹ hơn khí quyển bên ngoài. Lực đẩy Archimedes (F_nâng) lớn hơn tổng trọng lực P làm khinh khí cầu bay lên.';
+                } else {
+                    insightText.textContent = 'Luồng gió ngược từ phải sang trái kết hợp góc nghiêng sải cánh tạo ra Lực nâng lớn hơn trọng lượng cơ thể, giúp chim lướt bổng lên cao.';
+                }
+            } else if (f.netY < -tolerance) {
+                banner.style.borderLeftColor = '#fb923c';
+                dot.className = 'w-3 h-3 rounded-full bg-amber-400 shadow-[0_0_8px_#fb923c]';
+                statusText.className = 'text-sm sm:text-base font-bold text-amber-300';
+                statusText.textContent = state.mode === 'boat'
+                    ? 'Thân tàu chìm sâu hơn xuống nước (F_nâng < P)'
+                    : 'Đang hạ độ cao (F_nâng < P)';
+
+                if (state.mode === 'airplane') {
+                    insightText.textContent = 'Lực nâng chưa đủ bù đắp trọng lực (do vận tốc nhỏ, không khí loãng hoặc góc nghiêng cánh quá nhỏ/âm). Máy bay đang hạ thấp độ cao.';
+                } else if (state.mode === 'boat') {
+                    insightText.textContent = 'Tải trọng lớn hoặc tốc độ thấp làm lực nâng giảm, thân tàu chìm sâu hơn xuống nước cho đến khi thể tích nước bị chiếm chỗ tăng lên đủ cân bằng trọng lực.';
+                } else if (state.mode === 'balloon') {
+                    insightText.textContent = 'Nhiệt độ bên trong bóng nguội dần hoặc tải trọng quá nặng làm tổng trọng lực P lớn hơn lực đẩy Archimedes, khinh khí cầu từ từ hạ cánh.';
+                } else {
+                    insightText.textContent = 'Tốc độ gió yếu hoặc góc cánh nhỏ khiến lực nâng nhỏ hơn trọng lực, chim đang hạ dần độ cao trong khi lướt.';
+                }
+            } else {
+                banner.style.borderLeftColor = '#34d399';
+                dot.className = 'w-3 h-3 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]';
+                statusText.className = 'text-sm sm:text-base font-bold text-emerald-300';
+                statusText.textContent = state.mode === 'boat'
+                    ? 'Nổi / Lướt cân bằng ổn định (F_nâng ≈ P)'
+                    : (isHorizBalanced ? 'Bay bằng thẳng đều (F_hợp lực ≈ 0)' : 'Duy trì độ cao (F_nâng ≈ P)');
+                insightText.textContent = isHorizBalanced
+                    ? 'Trạng thái cân bằng hoàn hảo! Lực nâng cân bằng Trọng lực (F_nâng ≈ P) và Lực đẩy cân bằng Lực cản (F_đẩy ≈ F_cản), hợp lực bằng 0 giúp vật bay thẳng đều.'
+                    : 'Lực nâng hướng lên đang cân bằng với Trọng lực hướng xuống (F_nâng ≈ P) giúp vật giữ nguyên độ cao; theo phương ngang vật đang tăng/giảm tốc do F_đẩy ≠ F_cản.';
+            }
+        }
+
+        // Nút cân bằng tự động giúp học sinh quan sát trạng thái F_nâng = P và F_đẩy = F_cản (F_hợp lực = 0)
+        document.getElementById('btn-balance').addEventListener('click', () => {
+            const m = state.mode;
+            const p = state.params[m];
+            if (m === 'airplane') {
+                p.aoa = 6.5;
+                p.speed = 235;
+                p.density = 1.225;
+                updatePhysics();
+                // Đặt lực đẩy đúng bằng lực cản hiện tại để F_x = 0
+                p.thrust = Math.round(state.forces.drag);
+            } else if (m === 'boat') {
+                p.speed = 38;
+                p.cargo = 1000;
+                p.foilAngle = 5.5;
+            } else if (m === 'balloon') {
+                p.temp = 98;
+                p.payload = 350;
+                p.wind = 12;
+            } else if (m === 'bird') {
+                p.aoa = 7.5;
+                p.windSpeed = 42;
+                p.wingSpan = 1.8;
+            }
+            state.velocityY = 0;
+            renderControls();
+            updatePhysics();
+        });
+
+        // Nút bật/tắt chế độ Tự động giữ độ cao (Autopilot)
+        document.getElementById('btn-autopilot').addEventListener('click', (e) => {
+            state.autopilot = !state.autopilot;
+            const btn = e.currentTarget;
+            if (state.autopilot) {
+                btn.className = 'px-3 py-1.5 rounded-lg bg-indigo-500 text-white text-xs font-semibold border border-indigo-300 transition flex items-center gap-1.5 shadow-md shadow-indigo-500/30';
+                btn.innerHTML = '<span>🤖</span> Tự động giữ độ cao: Bật';
+            } else {
+                btn.className = 'px-3 py-1.5 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 text-xs font-semibold text-indigo-200 border border-indigo-500/40 transition flex items-center gap-1.5';
+                btn.innerHTML = '<span>🤖</span> Tự động giữ độ cao: Tắt';
+            }
+            updatePhysics();
+        });
+
+        // Nút chuyển sang Bay bằng (F_y = 0): điều chỉnh thông số sao cho Lực nâng ≈ Trọng lực để giữ cố định độ cao
+        document.getElementById('btn-level-flight').addEventListener('click', () => {
+            const m = state.mode;
+            const p = state.params[m];
+            if (m === 'airplane') {
+                // Giữ nguyên vận tốc và mật độ hiện tại, tính góc tấn α chuẩn để Lực nâng ≈ Trọng lực
+                const v = p.speed / 3.6;
+                const rho = p.density;
+                const area = 16.0;
+                const weight = 1250 * 9.81;
+                const qS = 0.5 * rho * v * v * area;
+                const targetCl = qS > 0 ? weight / qS : 0.85;
+                let aoa = (targetCl - 0.25) / 0.095;
+                if (aoa < -5 || aoa > 16) {
+                    // Nếu góc tấn vượt giới hạn bay an toàn, tự chỉnh tốc độ phù hợp ở góc tấn 6.5°
+                    aoa = 6.5;
+                    const cl65 = 0.25 + 0.095 * aoa;
+                    const neededV = Math.sqrt(weight / (0.5 * rho * area * cl65));
+                    p.speed = Math.max(60, Math.min(420, Math.round((neededV * 3.6) / 5) * 5));
+                }
+                p.aoa = Math.max(-5, Math.min(16, Math.round(aoa * 2) / 2));
+            } else if (m === 'boat') {
+                p.foilAngle = 5.5;
+            } else if (m === 'balloon') {
+                // Tính nhiệt độ khí nóng cần thiết để lực nâng cân bằng trọng lượng hiện tại
+                const volume = 2600;
+                const rhoAirOut = 1.225;
+                const T_out = 288.15;
+                const envelopeMass = 260;
+                const neededHotAirMass = Math.max(0, (rhoAirOut * volume) - (envelopeMass + p.payload));
+                const neededRhoIn = Math.max(0.2, neededHotAirMass / volume);
+                const neededTempK = (T_out * rhoAirOut) / neededRhoIn;
+                p.temp = Math.max(25, Math.min(140, Math.round(neededTempK - 273.15)));
+            } else if (m === 'bird') {
+                const v = p.windSpeed / 3.6;
+                const rho = 1.225;
+                const wingArea = p.wingSpan * 0.28;
+                const weight = 1.65 * 9.81;
+                const qS = 0.5 * rho * v * v * wingArea;
+                const targetCl = qS > 0 ? weight / qS : 0.95;
+                const aoa = (targetCl - 0.32) / 0.085;
+                p.aoa = Math.max(-4, Math.min(17, Math.round(aoa * 2) / 2));
+            }
+            state.velocityY = 0;
+            renderControls();
+            updatePhysics();
+        });
+
+        // Nút đặt lại mặc định
+        document.getElementById('btn-reset').addEventListener('click', () => {
+            state.params.airplane = { aoa: 6.5, speed: 235, thrust: 2450, density: 1.225 };
+            state.params.boat = { speed: 38, cargo: 1000, foilAngle: 5.5 };
+            state.params.balloon = { temp: 98, payload: 350, wind: 12 };
+            state.params.bird = { aoa: 7.5, windSpeed: 42, wingSpan: 1.8 };
+            state.objectY = 0;
+            state.velocityY = 0;
+            renderControls();
+            updatePhysics();
+        });
+
+        // Xử lý chuyển Tab chế độ
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.tab-btn').forEach(b => {
+                    b.classList.remove('active', 'bg-sky-500', 'text-slate-950', 'shadow-md');
+                    b.classList.add('text-slate-300', 'hover:text-white', 'hover:bg-slate-700/60');
+                });
+                btn.classList.add('active', 'bg-sky-500', 'text-slate-950', 'shadow-md');
+                btn.classList.remove('text-slate-300', 'hover:text-white', 'hover:bg-slate-700/60');
+
+                state.mode = btn.dataset.mode;
+                state.objectY = 0;
+                state.velocityY = 0;
+                renderControls();
+                updatePhysics();
+            });
+        });
+
+        // Lắng nghe các checkbox hiển thị trực quan
+        const checkboxMap = {
+            'chk-lift': 'showLift',
+            'chk-weight': 'showWeight',
+            'chk-horiz': 'showHoriz',
+            'chk-net': 'showNet',
+            'chk-aero': 'showAero',
+            'chk-normal': 'showNormal',
+            'chk-stream': 'showStream',
+            'chk-pressure': 'showPressure',
+            'chk-grid': 'showGrid'
+        };
+        Object.entries(checkboxMap).forEach(([id, prop]) => {
+            document.getElementById(id).addEventListener('change', (e) => {
+                state[prop] = e.target.checked;
+            });
+        });
+
+        // Resize canvas linh hoạt theo container
+        function resizeCanvas() {
+            const rect = wrapper.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        // Hàm vẽ mũi tên vector lực sắc nét kèm nhãn (hỗ trợ tùy chỉnh offset nhãn để tránh đè chữ)
+        function drawVectorArrow(x1, y1, x2, y2, color, label, isDashed = false, labelOffset = null) {
+            const dx = x2 - x1;
+            const dy = y2 - y1;
+            const len = Math.hypot(dx, dy);
+            if (len < 6) return; // Quá nhỏ không vẽ
+
+            const angle = Math.atan2(dy, dx);
+            const headLen = Math.min(14, len * 0.35);
+
+            ctx.save();
+            ctx.strokeStyle = color;
+            ctx.fillStyle = color;
+            ctx.lineWidth = isDashed ? 2.5 : 3.5;
+            ctx.lineCap = 'round';
+            if (isDashed) {
+                ctx.setLineDash([6, 5]);
+            }
+
+            // Thân mũi tên
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.stroke();
+
+            // Đầu mũi tên
+            ctx.setLineDash([]);
+            ctx.beginPath();
+            ctx.moveTo(x2, y2);
+            ctx.lineTo(x2 - headLen * Math.cos(angle - Math.PI / 6), y2 - headLen * Math.sin(angle - Math.PI / 6));
+            ctx.lineTo(x2 - headLen * Math.cos(angle + Math.PI / 6), y2 - headLen * Math.sin(angle + Math.PI / 6));
+            ctx.closePath();
+            ctx.fill();
+
+            // Nhãn tên lực có nền tối dễ đọc
+            if (label) {
+                ctx.font = 'bold 12px Inter, sans-serif';
+                const textMetrics = ctx.measureText(label);
+                const padX = 6;
+                const boxW = textMetrics.width + padX * 2;
+                const boxH = 20;
+
+                // Đặt vị trí nhãn theo labelOffset nếu có, ngược lại tự tính lệch nhẹ
+                let lx = x2 + Math.cos(angle) * 14;
+                let ly = y2 + Math.sin(angle) * 14;
+                if (labelOffset) {
+                    lx = x2 + labelOffset.dx;
+                    ly = y2 + labelOffset.dy;
+                } else if (Math.abs(dx) < 5) {
+                    lx += 10;
+                } else {
+                    ly -= 12;
+                }
+
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+                ctx.beginPath();
+                ctx.roundRect(lx - boxW / 2, ly - boxH / 2, boxW, boxH, 5);
+                ctx.fill();
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 1;
+                ctx.stroke();
+
+                ctx.fillStyle = color;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(label, lx, ly);
+            }
+            ctx.restore();
+        }
+
+        // Vẽ lưới tọa độ vật lý nền
+        function drawCoordinateGrid(w, h, cx, cy) {
+            if (!state.showGrid) return;
+            ctx.save();
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.12)';
+            ctx.lineWidth = 1;
+            const step = 40;
+
+            for (let x = cx % step; x < w; x += step) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, h);
+                ctx.stroke();
+            }
+            for (let y = cy % step; y < h; y += step) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(w, y);
+                ctx.stroke();
+            }
+
+            // Trục tọa độ chính đi qua tâm vật
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath();
+            ctx.moveTo(0, cy);
+            ctx.lineTo(w, cy);
+            ctx.moveTo(cx, 0);
+            ctx.lineTo(cx, h);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        // Vẽ vùng chênh lệch áp suất (Áp suất thấp phía trên, Áp suất cao phía dưới)
+        function drawPressureZones(cx, cy, angleRad, intensity) {
+            if (!state.showPressure || intensity <= 0.05) return;
+            ctx.save();
+            ctx.translate(cx, cy);
+            // Góc tấn dương: đầu tròn bên phải nâng lên cao (-angleRad trong hệ tọa độ canvas Y hướng xuống)
+            ctx.rotate(-angleRad);
+
+            const alpha = Math.min(0.45, intensity * 0.35);
+
+            // Vùng áp suất thấp (mặt trên cánh - màu xanh dương lạnh)
+            const gradTop = ctx.createRadialGradient(10, -25, 10, 10, -45, 110);
+            gradTop.addColorStop(0, `rgba(56, 189, 248, ${alpha})`);
+            gradTop.addColorStop(1, 'rgba(56, 189, 248, 0)');
+            ctx.fillStyle = gradTop;
+            ctx.beginPath();
+            ctx.ellipse(10, -35, 115, 45, 0, Math.PI, 0);
+            ctx.fill();
+
+            // Vùng áp suất cao (mặt dưới cánh - màu đỏ/cam ấm)
+            const gradBot = ctx.createRadialGradient(10, 22, 10, 10, 40, 105);
+            gradBot.addColorStop(0, `rgba(251, 146, 60, ${alpha})`);
+            gradBot.addColorStop(1, 'rgba(251, 146, 60, 0)');
+            ctx.fillStyle = gradBot;
+            ctx.beginPath();
+            ctx.ellipse(10, 30, 110, 40, 0, 0, Math.PI);
+            ctx.fill();
+
+            // Nhãn P thấp / P cao
+            if (intensity > 0.25) {
+                ctx.font = '600 11px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = 'rgba(125, 211, 252, 0.9)';
+                ctx.fillText('Áp suất thấp (v lớn)', 10, -52);
+                ctx.fillStyle = 'rgba(253, 186, 116, 0.9)';
+                ctx.fillText('Áp suất cao (v nhỏ)', 10, 52);
+            }
+
+            ctx.restore();
+        }
+
+        // Vẽ các hạt đường dòng khí/nước thổi từ PHẢI sang TRÁI, đập vào đầu tròn bên phải và thoát ra đầu nhọn bên trái
+        function drawStreamlines(w, h, objX, objY, flowSpeed, deflectionAngle, isWater = false) {
+            if (!state.showStream) return;
+            ctx.save();
+            const baseColor = isWater ? 'rgba(56, 189, 248, 0.6)' : 'rgba(226, 232, 240, 0.5)';
+            ctx.strokeStyle = baseColor;
+            ctx.fillStyle = baseColor;
+
+            particles.forEach(pt => {
+                // Hạt di chuyển từ PHẢI sang TRÁI (x giảm dần)
+                pt.x -= (flowSpeed * 0.048 + 1.4) * pt.speedOffset;
+                if (pt.x < -35) {
+                    pt.x = w + 25;
+                    pt.y = isWater ? (h * 0.55 + Math.random() * (h * 0.43)) : (Math.random() * h);
+                }
+
+                // Tính độ uốn cong khi đi qua vật thể từ phải sang trái:
+                // dx > 0: phía trước mũi tròn bên phải (luồng khí tách ra ôm lấy mặt trên & dưới)
+                // dx < 0: phía sau đuôi nhọn bên trái (luồng khí bị bẻ chếch xuống - downwash)
+                let renderY = pt.y;
+                const dx = pt.x - objX;
+                const dy = pt.y - objY;
+                const dist = Math.hypot(dx, dy);
+
+                if (dist < 145) {
+                    const influence = (1 - dist / 145);
+                    if (dx > 0) {
+                        // Tách dòng tại mép trước bo tròn bên phải
+                        renderY += (dy >= 0 ? 18 : -24) * influence;
+                    } else {
+                        // Hội tụ và bẻ hướng xuống dưới tại mép sau nhọn bên trái (Downwash)
+                        renderY += Math.sin(deflectionAngle) * 48 * influence + (dy >= 0 ? 8 : -10) * influence;
+                    }
+                }
+
+                // Nếu thất tốc (Stall > 16°), tạo xoáy rối phía sau mép trên cánh (dx < 0)
+                if (state.forces.isStall && dx < 20 && dx > -165 && dy < 20 && dy > -75) {
+                    renderY += Math.sin(state.time * 16 + pt.x * 0.12) * 15;
+                }
+
+                const streakLen = Math.min(38, 12 + flowSpeed * 0.12);
+                const slopeY = (dx < 0 && dist < 145) ? Math.sin(deflectionAngle) * 9 : 0;
+
+                ctx.lineWidth = pt.size;
+                ctx.beginPath();
+                ctx.moveTo(pt.x + streakLen, renderY - slopeY);
+                ctx.lineTo(pt.x, renderY);
+                ctx.stroke();
+
+                // Vẽ đầu mũi tên nhỏ trên các hạt dòng chảy lớn để thấy rõ chiều gió từ phải sang trái
+                if (pt.size > 2.3) {
+                    ctx.beginPath();
+                    ctx.moveTo(pt.x, renderY);
+                    ctx.lineTo(pt.x + 5, renderY - 2.5);
+                    ctx.lineTo(pt.x + 5, renderY + 2.5);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+            });
+            ctx.restore();
+        }
+
+        // Vẽ Cánh Máy Bay (Airfoil NACA style) — ĐẦU TRÒN BÊN PHẢI đón gió, ĐẦU NHỌN BÊN TRÁI
+        function drawAirplaneWing(cx, cy, aoaDeg) {
+            ctx.save();
+            ctx.translate(cx, cy);
+            // Góc tấn dương (+): đầu tròn bên phải nâng lên cao hơn đầu nhọn bên trái (-aoaDeg trong tọa độ canvas)
+            ctx.rotate(-aoaDeg * Math.PI / 180);
+
+            // Bóng đổ
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+            ctx.shadowBlur = 15;
+            ctx.shadowOffsetY = 8;
+
+            // Vẽ tiết diện cánh Airfoil: Mũi tròn (Leading edge) ở x = +95 (PHẢI), Đuôi nhọn (Trailing edge) ở x = -105 (TRÁI)
+            const grad = ctx.createLinearGradient(0, -28, 0, 22);
+            grad.addColorStop(0, '#f8fafc');
+            grad.addColorStop(0.5, '#cbd5e1');
+            grad.addColorStop(1, '#64748b');
+
+            ctx.fillStyle = grad;
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 2.5;
+
+            ctx.beginPath();
+            ctx.moveTo(95, 0); // Mũi tròn bên PHẢI (Leading edge)
+            // Mặt trên cong vồng mạnh từ phải sang trái
+            ctx.bezierCurveTo(95, -28, 20, -32, -105, 2);
+            // Mặt dưới phẳng hơn từ trái quay về mũi tròn bên phải
+            ctx.bezierCurveTo(-20, 14, 75, 18, 95, 0);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Đường dây cung cánh (Chord line) nét đứt
+            ctx.shadowColor = 'transparent';
+            ctx.strokeStyle = 'rgba(15, 23, 42, 0.45)';
+            ctx.lineWidth = 1;
+            ctx.setLineDash([4, 3]);
+            ctx.beginPath();
+            ctx.moveTo(95, 0);
+            ctx.lineTo(-105, 2);
+            ctx.stroke();
+
+            // Tâm áp suất / Trọng tâm
+            ctx.setLineDash([]);
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath();
+            ctx.arc(15, -2, 4.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        // Vẽ Tàu Cánh Ngầm trên mặt nước — MŨI TÀU HƯỚNG SANG PHẢI đón dòng nước từ phải sang trái
+        function drawHydrofoilBoat(cx, cy, waterLevelY, speed, foilAngle) {
+            ctx.save();
+            ctx.translate(cx, cy);
+
+            // Thanh chống & Cánh ngầm dưới nước
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(-45, 12);
+            ctx.lineTo(-45, 48);
+            ctx.moveTo(45, 12);
+            ctx.lineTo(45, 48);
+            ctx.stroke();
+
+            // Cánh ngầm trước (phải) & sau (trái) nghiêng góc tấn dương (-foilAngle)
+            [-45, 45].forEach(fx => {
+                ctx.save();
+                ctx.translate(fx, 48);
+                ctx.rotate(-foilAngle * Math.PI / 180);
+                ctx.fillStyle = '#38bdf8';
+                ctx.beginPath();
+                ctx.roundRect(-22, -4, 44, 8, 4);
+                ctx.fill();
+                ctx.restore();
+            });
+
+            // Thân tàu chính (mũi tàu nhọn hướng sang PHẢI đón dòng nước từ phải sang trái)
+            const hullGrad = ctx.createLinearGradient(0, -30, 0, 20);
+            hullGrad.addColorStop(0, '#f1f5f9');
+            hullGrad.addColorStop(0.7, '#cbd5e1');
+            hullGrad.addColorStop(1, '#0284c7');
+
+            ctx.fillStyle = hullGrad;
+            ctx.strokeStyle = '#0ea5e9';
+            ctx.lineWidth = 2;
+
+            ctx.beginPath();
+            ctx.moveTo(105, -8);  // Mũi tàu nhọn bên PHẢI
+            ctx.lineTo(-85, -8);  // Boong tàu phía sau (bên trái)
+            ctx.lineTo(-75, 18);  // Đuôi tàu
+            ctx.lineTo(65, 18);   // Đáy tàu
+            ctx.quadraticCurveTo(92, 15, 105, -8);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Cabin tàu
+            ctx.fillStyle = '#1e293b';
+            ctx.beginPath();
+            ctx.moveTo(35, -8);
+            ctx.lineTo(10, -28);
+            ctx.lineTo(-45, -28);
+            ctx.lineTo(-55, -8);
+            ctx.closePath();
+            ctx.fill();
+
+            // Cửa kính cabin hướng sang phải
+            ctx.fillStyle = '#38bdf8';
+            ctx.beginPath();
+            ctx.moveTo(28, -11);
+            ctx.lineTo(8, -24);
+            ctx.lineTo(-12, -24);
+            ctx.lineTo(-12, -11);
+            ctx.closePath();
+            ctx.fill();
+
+            // Hộp hàng hóa biểu thị tải trọng ở khoang sau (bên trái)
+            const cargoBoxes = Math.ceil(state.params.boat.cargo / 1000);
+            for (let i = 0; i < cargoBoxes; i++) {
+                ctx.fillStyle = '#f59e0b';
+                ctx.strokeStyle = '#b45309';
+                ctx.lineWidth = 1.5;
+                ctx.fillRect(-72 + i * 7, -19, 14, 11);
+                ctx.strokeRect(-72 + i * 7, -19, 14, 11);
+            }
+
+            ctx.restore();
+        }
+
+        // Vẽ Khinh Khí Cầu
+        function drawHotAirBalloon(cx, cy, temp) {
+            ctx.save();
+            ctx.translate(cx, cy);
+
+            // Tính màu sắc rực lửa bên trong theo nhiệt độ (25°C -> 140°C)
+            const heatRatio = Math.max(0, Math.min(1, (temp - 25) / 115));
+
+            // Dây cáp nối bóng và giỏ
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(-18, 22);
+            ctx.lineTo(-12, 52);
+            ctx.moveTo(18, 22);
+            ctx.lineTo(12, 52);
+            ctx.stroke();
+
+            // Ngọn lửa đầu đốt khi nhiệt độ cao
+            if (heatRatio > 0.2) {
+                const flameHeight = 10 + heatRatio * 18 + Math.sin(state.time * 20) * 3;
+                const flameGrad = ctx.createRadialGradient(0, 34, 2, 0, 28, flameHeight);
+                flameGrad.addColorStop(0, '#fef08a');
+                flameGrad.addColorStop(0.5, '#f97316');
+                flameGrad.addColorStop(1, 'rgba(239, 68, 68, 0)');
+                ctx.fillStyle = flameGrad;
+                ctx.beginPath();
+                ctx.arc(0, 28, flameHeight, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Quả cầu khí nóng
+            const ballGrad = ctx.createRadialGradient(0, -45, 10, 0, -45, 75);
+            ballGrad.addColorStop(0, `rgb(${180 + heatRatio * 75}, ${100 + heatRatio * 60}, 60)`);
+            ballGrad.addColorStop(0.6, '#e11d48');
+            ballGrad.addColorStop(1, '#881337');
+
+            ctx.fillStyle = ballGrad;
+            ctx.strokeStyle = '#fda4af';
+            ctx.lineWidth = 2;
+
+            ctx.beginPath();
+            ctx.moveTo(-16, 22);
+            ctx.bezierCurveTo(-75, -15, -75, -105, 0, -105);
+            ctx.bezierCurveTo(75, -105, 75, -15, 16, 22);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Sọc trang trí trên bóng
+            ctx.strokeStyle = 'rgba(254, 240, 138, 0.5)';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(-8, 22);
+            ctx.bezierCurveTo(-35, -15, -35, -105, 0, -105);
+            ctx.moveTo(8, 22);
+            ctx.bezierCurveTo(35, -15, 35, -105, 0, -105);
+            ctx.stroke();
+
+            // Nhãn nhiệt độ trên thân bóng
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 13px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(`${temp}°C`, 0, -48);
+
+            // Giỏ mây đựng hành khách
+            ctx.fillStyle = '#b45309';
+            ctx.strokeStyle = '#fbbf24';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.roundRect(-16, 52, 32, 22, 4);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.restore();
+        }
+        // Vẽ Chim Bay Lượn — ĐẦU CHIM HƯỚNG SANG PHẢI đón luồng gió ngược từ phải sang trái
+        function drawGlidingBird(cx, cy, aoaDeg, wingSpan) {
+            ctx.save();
+            ctx.translate(cx, cy);
+            // Góc tấn dương (+): đầu chim bên phải ngẩng lên cao đón gió
+            ctx.rotate(-aoaDeg * Math.PI / 180);
+
+            const scale = 0.75 + (wingSpan - 1.0) * 0.35;
+            ctx.scale(scale, scale);
+
+            // Cánh xa (phía sau)
+            ctx.fillStyle = '#64748b';
+            ctx.beginPath();
+            ctx.moveTo(10, -2);
+            ctx.quadraticCurveTo(-20, -42, -65, -28);
+            ctx.quadraticCurveTo(-30, -10, -15, 0);
+            ctx.closePath();
+            ctx.fill();
+
+            // Thân chim thuôn khí động học (đầu hướng sang PHẢI đón gió)
+            const bodyGrad = ctx.createLinearGradient(60, 0, -70, 0);
+            bodyGrad.addColorStop(0, '#f8fafc');
+            bodyGrad.addColorStop(0.3, '#475569');
+            bodyGrad.addColorStop(1, '#1e293b');
+
+            ctx.fillStyle = bodyGrad;
+            ctx.beginPath();
+            ctx.moveTo(68, 2); // Mỏ chim bên PHẢI
+            ctx.quadraticCurveTo(45, -14, 15, -10);
+            ctx.lineTo(-65, -4); // Đuôi chim bên TRÁI
+            ctx.lineTo(-58, 8);
+            ctx.quadraticCurveTo(15, 16, 50, 6);
+            ctx.closePath();
+            ctx.fill();
+
+            // Mỏ vàng bên phải
+            ctx.fillStyle = '#f59e0b';
+            ctx.beginPath();
+            ctx.moveTo(68, 2);
+            ctx.lineTo(52, -3);
+            ctx.lineTo(52, 5);
+            ctx.closePath();
+            ctx.fill();
+
+            // Mắt chim
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath();
+            ctx.arc(44, -2, 2.2, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Cánh gần (mép trước bo tròn bên phải, mép sau nhọn bên trái)
+            const wingGrad = ctx.createLinearGradient(0, -30, 0, 20);
+            wingGrad.addColorStop(0, '#cbd5e1');
+            wingGrad.addColorStop(1, '#334155');
+            ctx.fillStyle = wingGrad;
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 1.5;
+
+            const flap = Math.sin(state.time * 3) * 3;
+            ctx.beginPath();
+            ctx.moveTo(22, -2);
+            ctx.bezierCurveTo(10, -26 + flap, -35, -35 + flap, -75, -15 + flap);
+            ctx.bezierCurveTo(-35, 6, -5, 10, 22, -2);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        // Vòng lặp chính vẽ toàn bộ mô phỏng và phân tích vector lực
+        function renderLoop() {
+            state.time += 0.016;
+            const rect = wrapper.getBoundingClientRect();
+            const w = rect.width;
+            const h = rect.height;
+
+            // Xóa nền
+            ctx.clearRect(0, 0, w, h);
+
+            // Nền bầu trời / biển theo chế độ
+            const bgGrad = ctx.createLinearGradient(0, 0, 0, h);
+            if (state.mode === 'boat') {
+                bgGrad.addColorStop(0, '#0f172a');
+                bgGrad.addColorStop(0.54, '#1e293b');
+                bgGrad.addColorStop(0.55, '#0369a1');
+                bgGrad.addColorStop(1, '#082f49');
+            } else {
+                bgGrad.addColorStop(0, '#090d16');
+                bgGrad.addColorStop(1, '#1e293b');
+            }
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, w, h);
+
+            // Cập nhật chuyển động thẳng đứng mượt mà của vật thể trên màn hình
+            const f = state.forces;
+            const normAccel = Math.max(-1, Math.min(1, f.netY / Math.max(1, f.weight)));
+            state.velocityY += normAccel * 0.28;
+            state.velocityY *= 0.92; // Giảm chấn để vật ổn định mượt mà
+            state.objectY -= state.velocityY;
+
+            // Giới hạn vùng di chuyển trong khung hình
+            const maxOffset = h * 0.26;
+            if (state.objectY > maxOffset) {
+                state.objectY = maxOffset;
+                state.velocityY = 0;
+            } else if (state.objectY < -maxOffset) {
+                state.objectY = -maxOffset;
+                state.velocityY = 0;
+            }
+
+            const cx = w * 0.5;
+            const baseCy = state.mode === 'boat' ? h * 0.54 : h * 0.5;
+            const cy = baseCy + state.objectY;
+
+            // Cập nhật đồng hồ đo độ cao mô phỏng
+            const gaugeEl = document.getElementById('gauge-value');
+            if (state.mode === 'boat') {
+                const heightAboveWater = Math.max(-15, Math.round(-state.objectY * 0.4));
+                gaugeEl.textContent = heightAboveWater > 5
+                    ? `+${heightAboveWater} cm (Lướt trên mặt nước)`
+                    : `${heightAboveWater} cm (Nổi trên mặt nước)`;
+            } else {
+                const baseAlt = state.mode === 'airplane' ? 1500 : (state.mode === 'balloon' ? 300 : 120);
+                const alt = Math.max(0, Math.round(baseAlt - state.objectY * 2.5));
+                gaugeEl.textContent = `${alt.toLocaleString('vi-VN')} m`;
+            }
+
+            // Vẽ lưới tọa độ
+            drawCoordinateGrid(w, h, cx, cy);
+
+            // Vẽ từng vật thể & môi trường tương ứng
+            if (state.mode === 'airplane') {
+                const p = state.params.airplane;
+                const aoaRad = p.aoa * Math.PI / 180;
+                const liftRatio = Math.min(1.5, f.lift / Math.max(1, f.weight));
+
+                drawPressureZones(cx, cy, aoaRad, f.isStall ? 0.1 : liftRatio);
+                drawStreamlines(w, h, cx, cy, p.speed, aoaRad, false);
+                drawAirplaneWing(cx, cy, p.aoa);
+            } 
+            else if (state.mode === 'boat') {
+                const p = state.params.boat;
+                const waterY = h * 0.55;
+                drawStreamlines(w, h, cx, cy + 30, p.speed * 3.5, p.foilAngle * Math.PI / 180, true);
+                drawHydrofoilBoat(cx, cy, waterY, p.speed, p.foilAngle);
+
+                // Vẽ mặt nước gợn sóng bán trong suốt phía trước
+                ctx.save();
+                ctx.fillStyle = 'rgba(14, 165, 233, 0.22)';
+                ctx.strokeStyle = 'rgba(125, 211, 252, 0.7)';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(0, waterY);
+                for (let x = 0; x <= w; x += 20) {
+                    const wave = Math.sin(x * 0.03 + state.time * (2 + p.speed * 0.1)) * (2 + p.speed * 0.04);
+                    ctx.lineTo(x, waterY + wave);
+                }
+                ctx.lineTo(w, h);
+                ctx.lineTo(0, h);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+            } 
+            else if (state.mode === 'balloon') {
+                const p = state.params.balloon;
+                drawStreamlines(w, h, cx, cy - 30, p.wind * 2.5, 0, false);
+                drawHotAirBalloon(cx, cy, p.temp);
+            } 
+            else if (state.mode === 'bird') {
+                const p = state.params.bird;
+                const aoaRad = p.aoa * Math.PI / 180;
+                const liftRatio = Math.min(1.5, f.lift / Math.max(1, f.weight));
+
+                drawPressureZones(cx, cy, aoaRad, f.isStall ? 0.1 : liftRatio);
+                drawStreamlines(w, h, cx, cy, p.windSpeed * 3.2, aoaRad, false);
+                drawGlidingBird(cx, cy, p.aoa, p.wingSpan);
+            }
+
+            // ==========================================
+            // PHÂN TÍCH LỰC TRỰC QUAN (FORCE VECTORS)
+            // ==========================================
+            // Chuẩn hóa chiều dài vector theo Trọng lực P làm chuẩn (85px)
+            const refLen = 85;
+            const scaleFactor = f.weight > 0 ? refLen / f.weight : 1;
+
+            const liftLen = Math.min(165, Math.max(0, f.lift * scaleFactor));
+            const weightLen = refLen;
+            // Tỷ lệ phóng đại nhẹ phương ngang để dễ quan sát khi lực đẩy/cản nhỏ hơn trọng lực
+            const horizScale = scaleFactor * 1.6;
+            const dragLen = Math.min(145, Math.max(0, f.drag * horizScale));
+            const thrustLen = Math.min(145, Math.max(0, f.thrust * horizScale));
+
+            // 1. Trọng lực P (Màu đỏ, luôn thẳng đứng hướng xuống)
+            if (state.showWeight) {
+                drawVectorArrow(cx, cy, cx, cy + weightLen, '#f43f5e', `P (${formatForce(f.weight)})`, false, { dx: 0, dy: 18 });
+            }
+
+            // 2. Lực nâng F_nâng (Màu xanh lá ngọc, hướng lên)
+            if (state.showLift && liftLen > 4) {
+                drawVectorArrow(cx, cy, cx, cy - liftLen, '#34d399', `F_nâng (${formatForce(f.lift)})`, false, { dx: 48, dy: -8 });
+            }
+
+            // 3. Lực đẩy & Lực cản (Phương ngang: Vật tiến sang PHẢI -> F_đẩy sang PHẢI, F_cản sang TRÁI)
+            if (state.showHoriz && modeConfigs[state.mode].hasHoriz) {
+                if (thrustLen > 5) {
+                    drawVectorArrow(cx, cy, cx + thrustLen, cy, '#c084fc', `F_đẩy`, false, { dx: 18, dy: 0 });
+                }
+                if (dragLen > 5) {
+                    drawVectorArrow(cx, cy, cx - dragLen, cy, '#fbbf24', `F_cản`, false, { dx: 0, dy: -18 });
+                }
+            }
+
+            // 3b. Phân tích Lực khí động tổng hợp R = F_nâng + F_cản (Hình bình hành / Hình chữ nhật)
+            if (state.showAero && modeConfigs[state.mode].hasHoriz && liftLen > 8 && dragLen > 6) {
+                const aeroEndX = cx - dragLen;
+                const aeroEndY = cy - liftLen;
+
+                ctx.save();
+                ctx.strokeStyle = 'rgba(103, 232, 249, 0.45)';
+                ctx.lineWidth = 1.4;
+                ctx.setLineDash([4, 4]);
+                ctx.beginPath();
+                // Đường gióng từ đỉnh F_nâng sang trái tới đỉnh R
+                ctx.moveTo(cx, aeroEndY);
+                ctx.lineTo(aeroEndX, aeroEndY);
+                // Đường gióng từ đỉnh F_cản lên trên tới đỉnh R
+                ctx.moveTo(aeroEndX, cy);
+                ctx.lineTo(aeroEndX, aeroEndY);
+                ctx.stroke();
+                ctx.restore();
+
+                drawVectorArrow(cx, cy, aeroEndX, aeroEndY, '#67e8f9', 'R (Khí động)', false, { dx: -12, dy: -16 });
+            }
+
+            // 3c. Phân tích R theo hệ trục gắn với cánh: R = N (⊥ cánh) + A (dọc cánh, vuông góc N)
+            if (state.showNormal && (state.mode === 'airplane' || state.mode === 'bird') && liftLen > 10 && dragLen > 6) {
+                const aoaDeg = state.mode === 'airplane' ? state.params.airplane.aoa : state.params.bird.aoa;
+                const aoaRad = aoaDeg * Math.PI / 180;
+                const aeroEndX = cx - dragLen;
+                const aeroEndY = cy - liftLen;
+
+                // Đơn vị vuông góc với dây cung cánh (nghiêng về phía sau-trên) và dọc dây cung cánh (về phía đuôi-trái)
+                const uxN = -Math.sin(aoaRad);
+                const uyN = -Math.cos(aoaRad);
+                const uxA = -Math.cos(aoaRad);
+                const uyA = Math.sin(aoaRad);
+
+                // Chiếu vector R = (aeroEndX - cx, aeroEndY - cy) lên phương N và phương A
+                const rx = aeroEndX - cx;
+                const ry = aeroEndY - cy;
+                const projN = rx * uxN + ry * uyN;
+                const projA = rx * uxA + ry * uyA;
+
+                const normEndX = cx + uxN * projN;
+                const normEndY = cy + uyN * projN;
+                const axialEndX = cx + uxA * projA;
+                const axialEndY = cy + uyA * projA;
+
+                // Vẽ hình chữ nhật (HBH) của N và A khép kín tới đầu mũi tên R
+                ctx.save();
+                ctx.strokeStyle = 'rgba(240, 171, 252, 0.42)';
+                ctx.lineWidth = 1.3;
+                ctx.setLineDash([3, 3]);
+                ctx.beginPath();
+                ctx.moveTo(normEndX, normEndY);
+                ctx.lineTo(aeroEndX, aeroEndY);
+                ctx.moveTo(axialEndX, axialEndY);
+                ctx.lineTo(aeroEndX, aeroEndY);
+                ctx.stroke();
+
+                // Vẽ ký hiệu góc vuông (90°) giữa N và A tại gốc tọa độ
+                ctx.setLineDash([]);
+                ctx.strokeStyle = 'rgba(240, 171, 252, 0.85)';
+                ctx.lineWidth = 1.4;
+                const sqSize = 11;
+                const p1x = cx + uxN * sqSize;
+                const p1y = cy + uyN * sqSize;
+                const p2x = p1x + uxA * sqSize;
+                const p2y = p1y + uyA * sqSize;
+                const p3x = cx + uxA * sqSize;
+                const p3y = cy + uyA * sqSize;
+                ctx.beginPath();
+                ctx.moveTo(p1x, p1y);
+                ctx.lineTo(p2x, p2y);
+                ctx.lineTo(p3x, p3y);
+                ctx.stroke();
+                ctx.restore();
+
+                // Vẽ vector pháp tuyến N (⊥ cánh)
+                drawVectorArrow(cx, cy, normEndX, normEndY, '#f0abfc', 'N (⊥ cánh)', true, { dx: -24, dy: -22 });
+
+                // Vẽ vector dọc cánh A (song song/tiếp tuyến dây cung cánh, vuông góc N)
+                if (Math.hypot(axialEndX - cx, axialEndY - cy) > 8) {
+                    drawVectorArrow(cx, cy, axialEndX, axialEndY, '#e879f9', 'A (dọc cánh)', true, { dx: -10, dy: 16 });
+                }
+            }
+
+            // 4. Hợp lực F_hợp lực = F_nâng + P + F_đẩy + F_cản (Quy tắc hình bình hành)
+            if (state.showNet) {
+                // Thành phần hợp lực theo trục Y (Canvas Y hướng xuống nên dương là hướng xuống)
+                const rawNetDy = (f.weight - f.lift) * scaleFactor;
+                // Thành phần hợp lực theo trục X (Dương là hướng sang phải)
+                const rawNetDx = modeConfigs[state.mode].hasHoriz ? (f.thrust - f.drag) * horizScale : 0;
+
+                const netLen = Math.hypot(rawNetDx, rawNetDy);
+
+                if (netLen > 6) {
+                    const clampRatio = netLen > 140 ? 140 / netLen : 1;
+                    const endX = cx + rawNetDx * clampRatio;
+                    const endY = cy + rawNetDy * clampRatio;
+
+                    // Vẽ 2 đường gióng hình bình hành nét chấm mờ từ đầu mút thành phần ngang & dọc tới đầu mút F_hợp lực
+                    if (Math.abs(rawNetDx) > 5 && Math.abs(rawNetDy) > 5) {
+                        ctx.save();
+                        ctx.strokeStyle = 'rgba(254, 240, 138, 0.35)';
+                        ctx.lineWidth = 1.2;
+                        ctx.setLineDash([3, 4]);
+                        ctx.beginPath();
+                        // Đường gióng từ đầu mút thành phần X tới đỉnh hợp lực
+                        ctx.moveTo(endX, cy);
+                        ctx.lineTo(endX, endY);
+                        // Đường gióng từ đầu mút thành phần Y tới đỉnh hợp lực
+                        ctx.moveTo(cx, endY);
+                        ctx.lineTo(endX, endY);
+                        ctx.stroke();
+                        ctx.restore();
+                    }
+
+                    drawVectorArrow(
+                        cx, cy,
+                        endX,
+                        endY,
+                        '#fef08a',
+                        'F_hợp lực',
+                        true,
+                        { dx: 18, dy: 18 }
+                    );
+                }
+            }
+
+            // Vẽ điểm đồng quy (Tâm lực)
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(cx, cy, 4.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            // Hiển thị nhãn hành động giữ độ cao trực tiếp trên khung mô phỏng khi bật Tự động giữ độ cao
+            if (state.autopilot && state.autopilotAction) {
+                ctx.save();
+                ctx.font = '600 12px Inter, sans-serif';
+                const badgeText = `🤖 ${state.autopilotAction}`;
+                const tw = ctx.measureText(badgeText).width + 20;
+                const bx = Math.max(12, Math.min(w - tw - 12, cx - tw / 2));
+                const by = h - 54;
+                ctx.fillStyle = 'rgba(30, 27, 75, 0.92)';
+                ctx.beginPath();
+                ctx.roundRect(bx, by - 13, tw, 26, 8);
+                ctx.fill();
+                ctx.strokeStyle = 'rgba(129, 140, 248, 0.85)';
+                ctx.lineWidth = 1.2;
+                ctx.stroke();
+                ctx.fillStyle = '#c7d2fe';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(badgeText, bx + tw / 2, by);
+                ctx.restore();
+            }
+
+            requestAnimationFrame(renderLoop);
+        }
+
+        // Khởi chạy ứng dụng khi tải trang xong
+        window.onload = function () {
+            resizeCanvas();
+            initParticles();
+            renderControls();
+            updatePhysics();
+            renderLoop();
+        };
+    </script>
+</body>
+</html>

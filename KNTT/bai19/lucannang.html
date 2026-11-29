@@ -184,127 +184,19 @@
                                 <li><strong>Tốc độ tương đối $v$:</strong> Lực cản tỉ lệ với <em>bình phương tốc độ</em> ($v^2$). Khi tốc độ tăng gấp $2$ lần thì lực cản tăng gấp $4$ lần (trong miền dòng chảy quán tính).</li>
                             </ul>
                         </div>
-                    </div>
-                </article>
 
-                <!-- Phần 2: Lực nâng & Lực đẩy Archimedes -->
-                <article class="bg-slate-900 border border-slate-800 rounded-xl p-3.5 space-y-2.5">
-                    <div class="flex items-center justify-between border-b border-slate-800 pb-2">
-                        <h2 class="text-sm font-bold text-emerald-400 flex items-center gap-1.5">
-                            <span>2.</span>
-                            <span>Lực Nâng &amp; Lực Đẩy Archimedes</span>
-                        </h2>
-                        <span class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-medium">
-                            Khí cầu &amp; Chất lỏng
-                        </span>
-                    </div>
-
-                    <div class="space-y-2 text-xs leading-relaxed text-slate-300">
-                        <div>
-                            <h3 class="font-semibold text-white mb-0.5">• Đặc điểm lực nâng trong cơ học chất lưu:</h3>
-                            <p>
-                                Thành phần lực do chất lưu tác dụng lên vật có phương <em>vuông góc</em> với phương chuyển động tương đối (hoặc hướng <em>thẳng đứng lên trên</em> trong trường hợp lực nâng thủy tĩnh / khí tĩnh):
+                        <div class="bg-slate-950/80 border border-emerald-500/30 rounded-lg p-2.5 space-y-1.5">
+                            <div class="text-[11px] font-semibold text-emerald-300">
+                                • Lực nâng khí động học ($\vec{F}_{\text{nâng}}$) &amp; Hợp lực khí động học ($\vec{R}$):
+                            </div>
+                            <p class="text-[11.5px] text-slate-300">
+                                Khi vật có tiết diện bất đối xứng hoặc đặt nghiêng một góc tấn $\alpha$ trong dòng chất lưu (như cánh máy bay), ngoài lực cản $\vec{F}_c$ (song song với phương dòng chảy) còn xuất hiện <strong>lực nâng khí động học $\vec{F}_{\text{nâng}}$</strong> (vuông góc với phương dòng chảy):
                             </p>
-                            <ul class="list-disc pl-4 space-y-1 mt-1">
-                                <li><strong>Lực nâng động lực học ($\vec{F}_n$):</strong> Sinh ra khi dòng chất lưu chảy bất đối xứng quanh vật có tiết diện khí động học (như cánh máy bay), tạo chênh lệch áp suất giữa mặt trên và mặt dưới.</li>
-                                <li><strong>Lực đẩy Archimedes ($\vec{F}_A$):</strong> Mọi vật nhúng trong chất lỏng hoặc chất khí đều chịu lực đẩy hướng <em>thẳng đứng lên trên</em>, có độ lớn bằng trọng lượng phần chất lưu bị vật chiếm chỗ:
-                                    <div class="text-center py-1 text-emerald-200 overflow-x-auto">
-                                        $$F_A = \rho_{\text{chất lưu}} \cdot g \cdot V_{\text{chiếm chỗ}}$$
-                                    </div>
-                                </li>
-                            </ul>
-                        </div>
-
-                        <div class="bg-slate-950/80 border border-slate-800 rounded-lg p-2.5 space-y-1.5">
-                            <h3 class="font-semibold text-amber-300 text-xs">• Ứng dụng vào Khinh khí cầu:</h3>
-                            <p class="text-[11.5px]">
-                                Khinh khí cầu có thể tích túi khí $V$ không đổi, chiếm chỗ một lượng không khí lạnh bên ngoài có khối lượng riêng $\rho_{\text{ngoài}}$, tạo lực đẩy Archimedes hướng lên: $F_A = \rho_{\text{ngoài}} g V$.
-                            </p>
-                            <p class="text-[11.5px]">
-                                Khi bật đầu đốt, khí bên trong nóng lên, giãn nở và thoát bớt ra ngoài nên khối lượng riêng $\rho_{\text{trong}}$ giảm xuống. Trọng lực tổng cộng gồm trọng lượng khí nóng bên trong và trọng lượng vỏ + giỏ + tải trọng:
-                            </p>
-                            <div class="text-center py-0.5 text-white overflow-x-auto">
-                                $$P_{\text{tổng}} = \rho_{\text{trong}} g V + m_{\text{vỏ+tải}} g$$
+                            <div class="text-center py-1 text-emerald-200 overflow-x-auto">
+                                $$F_{\text{nâng}} = \frac{1}{2} C_l \, \rho \, A \, v^2 \quad ; \quad \vec{R} = \vec{F}_c + \vec{F}_{\text{nâng}}$$
                             </div>
-                            <ul class="list-disc pl-4 space-y-0.5 text-[11px] text-slate-300">
-                                <li>$F_A &gt; P_{\text{tổng}}$: Hợp lực hướng lên $\Rightarrow$ Khinh khí cầu <strong>bay lên</strong>.</li>
-                                <li>$F_A = P_{\text{tổng}}$: Cân bằng lực $\Rightarrow$ Khinh khí cầu <strong>lơ lửng</strong> (hoặc chuyển động đều).</li>
-                                <li>$F_A &lt; P_{\text{tổng}}$: Hợp lực hướng xuống $\Rightarrow$ Khinh khí cầu <strong>hạ xuống</strong>.</li>
-                            </ul>
-                        </div>
-                    </div>
-                </article>
-
-                <!-- Phần 3: Ví dụ cụ thể tính lực đẩy Archimedes có lời giải từng bước -->
-                <article class="bg-slate-900 border border-slate-800 rounded-xl p-3.5 space-y-3">
-                    <h2 class="text-sm font-bold text-amber-400 border-b border-slate-800 pb-2">
-                        3. Ví Dụ Cụ Thể Về Lực Đẩy Archimedes
-                    </h2>
-
-                    <!-- Ví dụ 1: Khinh khí cầu -->
-                    <div class="bg-slate-950/85 border border-slate-800 rounded-lg p-3 space-y-2 text-xs">
-                        <div class="font-bold text-sky-300">
-                            Ví dụ 1 (Khinh khí cầu): Tính lực đẩy Archimedes &amp; trạng thái chuyển động
-                        </div>
-                        <p class="text-slate-300 leading-relaxed">
-                            Một khinh khí cầu có thể tích túi khí $V = 2500\text{ m}^3$. Không khí bên ngoài có khối lượng riêng $\rho_{\text{ngoài}} = 1{,}225\text{ kg/m}^3$. Khối lượng vỏ, giỏ và hành khách là $m_{\text{vỏ+tải}} = 850\text{ kg}$. Khi đốt nóng, khí bên trong có khối lượng riêng $\rho_{\text{trong}} = 0{,}82\text{ kg/m}^3$. Lấy $g = 9{,}8\text{ m/s}^2$.
-                        </p>
-                        <div class="border-t border-slate-800/80 pt-2 space-y-1.5 text-slate-200">
-                            <div class="font-semibold text-emerald-400">Lời giải từng bước:</div>
-                            <div>
-                                <strong>Bước 1 – Tính lực đẩy Archimedes:</strong>
-                                <div class="overflow-x-auto py-0.5">
-                                    $$F_A = \rho_{\text{ngoài}} g V = 1{,}225 \times 9{,}8 \times 2500 = 30012{,}5\text{ N} \approx 30{,}01\text{ kN}$$
-                                </div>
-                            </div>
-                            <div>
-                                <strong>Bước 2 – Tính trọng lượng khí nóng bên trong và tổng trọng lượng:</strong>
-                                <div class="overflow-x-auto py-0.5">
-                                    $$P_{\text{khí}} = \rho_{\text{trong}} g V = 0{,}82 \times 9{,}8 \times 2500 = 20090\text{ N}$$
-                                </div>
-                                <div class="overflow-x-auto py-0.5">
-                                    $$P_{\text{vỏ+tải}} = 850 \times 9{,}8 = 8330\text{ N}$$
-                                </div>
-                                <div class="overflow-x-auto py-0.5">
-                                    $$P_{\text{tổng}} = 20090 + 8330 = 28420\text{ N}$$
-                                </div>
-                            </div>
-                            <div>
-                                <strong>Bước 3 – Kết luận trạng thái:</strong>
-                                <p class="text-slate-300 mt-0.5">
-                                    Vì $F_A = 30012{,}5\text{ N} &gt; P_{\text{tổng}} = 28420\text{ N}$ (hợp lực nâng $F_{\text{hợp}} = +1592{,}5\text{ N}$ hướng lên), khinh khí cầu <strong>bay lên cao</strong>.
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Ví dụ 2: Vật chìm / nổi trong nước -->
-                    <div class="bg-slate-950/85 border border-slate-800 rounded-lg p-3 space-y-2 text-xs">
-                        <div class="font-bold text-emerald-300">
-                            Ví dụ 2 (Vật chìm hoàn toàn trong nước): Lực đẩy Archimedes &amp; hợp lực
-                        </div>
-                        <p class="text-slate-300 leading-relaxed">
-                            Một khối đá có thể tích $V = 0{,}04\text{ m}^3$ và khối lượng $m = 100\text{ kg}$ được thả chìm hoàn toàn trong nước có $\rho_{\text{nước}} = 1000\text{ kg/m}^3$. Lấy $g = 9{,}8\text{ m/s}^2$.
-                        </p>
-                        <div class="border-t border-slate-800/80 pt-2 space-y-1.5 text-slate-200">
-                            <div class="font-semibold text-emerald-400">Lời giải từng bước:</div>
-                            <div>
-                                <strong>Bước 1 – Lực đẩy Archimedes tác dụng lên khối đá:</strong>
-                                <div class="overflow-x-auto py-0.5">
-                                    $$F_A = \rho_{\text{nước}} g V = 1000 \times 9{,}8 \times 0{,}04 = 392\text{ N}$$
-                                </div>
-                            </div>
-                            <div>
-                                <strong>Bước 2 – Trọng lượng của khối đá:</strong>
-                                <div class="overflow-x-auto py-0.5">
-                                    $$P = m g = 100 \times 9{,}8 = 980\text{ N}$$
-                                </div>
-                            </div>
-                            <div>
-                                <strong>Bước 3 – So sánh &amp; kết luận:</strong>
-                                <p class="text-slate-300 mt-0.5">
-                                    Vì $F_A = 392\text{ N} &lt; P = 980\text{ N}$, khối đá <strong>chìm xuống đáy</strong> với hợp lực ban đầu hướng xuống là $F_{\text{hợp}} = P - F_A = 588\text{ N}$.
-                                </p>
+                            <div class="text-center py-0.5 text-amber-200 overflow-x-auto">
+                                $$R = \sqrt{F_c^2 + F_{\text{nâng}}^2}$$
                             </div>
                         </div>
                     </div>
@@ -373,17 +265,17 @@
                     <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 space-y-2">
                         <div class="flex items-center justify-between">
                             <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                                Hình dạng vật thể ($C_d$)
+                                Hình dạng vật thể ($C_d, C_l$)
                             </span>
                             <span id="label-cd-badge" class="text-[11px] font-mono-num px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30">
-                                Cd = 0.47
+                                Cd = 0.47 | Cl = 0.00
                             </span>
                         </div>
-                        <div class="grid grid-cols-3 gap-1.5">
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
                             <button
                                 id="shape-btn-sphere"
                                 onclick="setDragShape('sphere')"
-                                class="py-2 px-2 rounded-lg text-xs font-semibold transition flex flex-col items-center gap-0.5 bg-sky-600/25 text-sky-200 border border-sky-400/60"
+                                class="py-2 px-1.5 rounded-lg text-[11px] font-semibold transition flex flex-col items-center gap-0.5 bg-sky-600/25 text-sky-200 border border-sky-400/60"
                             >
                                 <span>⚪</span>
                                 <span>Hình cầu</span>
@@ -391,7 +283,7 @@
                             <button
                                 id="shape-btn-cube"
                                 onclick="setDragShape('cube')"
-                                class="py-2 px-2 rounded-lg text-xs font-semibold transition flex flex-col items-center gap-0.5 bg-slate-800/80 text-slate-300 hover:bg-slate-800 border border-slate-700"
+                                class="py-2 px-1.5 rounded-lg text-[11px] font-semibold transition flex flex-col items-center gap-0.5 bg-slate-800/80 text-slate-300 hover:bg-slate-800 border border-slate-700"
                             >
                                 <span>⬛</span>
                                 <span>Lập phương</span>
@@ -399,54 +291,24 @@
                             <button
                                 id="shape-btn-streamlined"
                                 onclick="setDragShape('streamlined')"
-                                class="py-2 px-2 rounded-lg text-xs font-semibold transition flex flex-col items-center gap-0.5 bg-slate-800/80 text-slate-300 hover:bg-slate-800 border border-slate-700"
+                                class="py-2 px-1.5 rounded-lg text-[11px] font-semibold transition flex flex-col items-center gap-0.5 bg-slate-800/80 text-slate-300 hover:bg-slate-800 border border-slate-700"
                             >
                                 <span>💧</span>
                                 <span>Giọt nước</span>
                             </button>
-                        </div>
-                    </div>
-
-                    <!-- Chọn môi trường chất lưu -->
-                    <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 space-y-2">
-                        <div class="flex items-center justify-between">
-                            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                                Môi trường chất lưu ($\rho$)
-                            </span>
-                            <span id="label-rho-drag-badge" class="text-[11px] font-mono-num px-2 py-0.5 rounded bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
-                                1.225 kg/m³
-                            </span>
-                        </div>
-                        <div class="grid grid-cols-3 gap-1.5">
                             <button
-                                id="fluid-btn-air"
-                                onclick="setDragFluid('air')"
-                                class="py-2 px-2 rounded-lg text-xs font-semibold transition flex flex-col items-center gap-0.5 bg-indigo-600/25 text-indigo-200 border border-indigo-400/60"
+                                id="shape-btn-airfoil"
+                                onclick="setDragShape('airfoil')"
+                                class="py-2 px-1.5 rounded-lg text-[11px] font-semibold transition flex flex-col items-center gap-0.5 bg-slate-800/80 text-slate-300 hover:bg-slate-800 border border-slate-700"
                             >
-                                <span>🌬️</span>
-                                <span>Không khí</span>
-                            </button>
-                            <button
-                                id="fluid-btn-oil"
-                                onclick="setDragFluid('oil')"
-                                class="py-2 px-2 rounded-lg text-xs font-semibold transition flex flex-col items-center gap-0.5 bg-slate-800/80 text-slate-300 hover:bg-slate-800 border border-slate-700"
-                            >
-                                <span>🛢️</span>
-                                <span>Dầu hỏa</span>
-                            </button>
-                            <button
-                                id="fluid-btn-water"
-                                onclick="setDragFluid('water')"
-                                class="py-2 px-2 rounded-lg text-xs font-semibold transition flex flex-col items-center gap-0.5 bg-slate-800/80 text-slate-300 hover:bg-slate-800 border border-slate-700"
-                            >
-                                <span>🌊</span>
-                                <span>Nước</span>
+                                <span>✈️</span>
+                                <span>Cánh máy bay</span>
                             </button>
                         </div>
                     </div>
 
-                    <!-- Thanh trượt thông số Lực cản: Vận tốc v & Tiết diện A -->
-                    <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 space-y-3">
+                    <!-- Thanh trượt thông số Lực cản & Lực nâng: Vận tốc v, Tiết diện A & Góc tấn alpha -->
+                    <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 space-y-2.5">
                         <div>
                             <div class="flex justify-between items-center text-xs mb-1">
                                 <label for="slider-v" class="font-semibold text-cyan-300">
@@ -484,6 +346,27 @@
                                 max="2.00"
                                 step="0.05"
                                 value="0.50"
+                                oninput="updateDragFromUI()"
+                                class="w-full lab-slider"
+                            >
+                        </div>
+
+                        <div>
+                            <div class="flex justify-between items-center text-xs mb-1">
+                                <label for="slider-aoa" class="font-semibold text-emerald-300">
+                                    Góc tấn / Độ nghiêng cánh ($\alpha$)
+                                </label>
+                                <span id="val-aoa" class="font-mono-num font-bold text-white bg-slate-800 px-2 py-0.5 rounded">
+                                    8°
+                                </span>
+                            </div>
+                            <input
+                                id="slider-aoa"
+                                type="range"
+                                min="-10"
+                                max="20"
+                                step="1"
+                                value="8"
                                 oninput="updateDragFromUI()"
                                 class="w-full lab-slider"
                             >
@@ -594,31 +477,31 @@
                         Hiển thị vectơ vận tốc &amp; lực
                     </div>
 
-                    <!-- Nút bật/tắt vectơ vận tốc v (dùng chung cho cả 2 chế độ) -->
-                    <button
-                        id="btn-toggle-vec-v"
-                        onclick="toggleVector('v')"
-                        class="w-full py-1.5 px-3 rounded-lg text-xs font-bold transition flex items-center justify-between bg-cyan-500/20 text-cyan-200 border border-cyan-400/60"
-                    >
-                        <span class="flex items-center gap-1.5">
-                            <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 inline-block"></span>
-                            <span>Vectơ vận tốc ($\vec{v}$)</span>
-                        </span>
-                        <span id="status-vec-v" class="font-mono-num text-[11px] px-1.5 py-0.5 rounded bg-cyan-500/25">BẬT</span>
-                    </button>
-
-                    <!-- Các nút bật/tắt vectơ lực ở chế độ Lực cản -->
-                    <div id="vector-buttons-drag" class="grid grid-cols-1 gap-1.5">
+                    <!-- Các nút bật/tắt vectơ lực ở chế độ Lực cản & Lực nâng khí động -->
+                    <div id="vector-buttons-drag" class="grid grid-cols-3 gap-1.5">
                         <button
                             id="btn-toggle-vec-fc"
                             onclick="toggleVector('fc')"
-                            class="w-full py-1.5 px-3 rounded-lg text-xs font-bold transition flex items-center justify-between bg-rose-500/20 text-rose-200 border border-rose-400/60"
+                            class="py-1.5 px-2 rounded-lg text-[11px] font-bold transition flex flex-col items-center gap-0.5 bg-rose-500/20 text-rose-200 border border-rose-400/60"
                         >
-                            <span class="flex items-center gap-1.5">
-                                <span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span>
-                                <span>Vectơ lực cản ($\vec{F}_c$)</span>
-                            </span>
-                            <span id="status-vec-fc" class="font-mono-num text-[11px] px-1.5 py-0.5 rounded bg-rose-500/25">BẬT</span>
+                            <span>Lực cản $\vec{F}_c$</span>
+                            <span id="status-vec-fc" class="font-mono-num text-[10px]">BẬT</span>
+                        </button>
+                        <button
+                            id="btn-toggle-vec-flift"
+                            onclick="toggleVector('flift')"
+                            class="py-1.5 px-2 rounded-lg text-[11px] font-bold transition flex flex-col items-center gap-0.5 bg-emerald-500/20 text-emerald-200 border border-emerald-400/60"
+                        >
+                            <span>Lực nâng $\vec{F}_{\text{nâng}}$</span>
+                            <span id="status-vec-flift" class="font-mono-num text-[10px]">BẬT</span>
+                        </button>
+                        <button
+                            id="btn-toggle-vec-raero"
+                            onclick="toggleVector('raero')"
+                            class="py-1.5 px-2 rounded-lg text-[11px] font-bold transition flex flex-col items-center gap-0.5 bg-amber-500/20 text-amber-200 border border-amber-400/60"
+                        >
+                            <span>Hợp lực $\vec{R}$</span>
+                            <span id="status-vec-raero" class="font-mono-num text-[10px]">BẬT</span>
                         </button>
                     </div>
 
@@ -676,7 +559,7 @@
                         Chỉ số trực tiếp
                     </div>
 
-                    <!-- Chỉ số chế độ Lực cản -->
+                    <!-- Chỉ số chế độ Lực cản & Lực nâng -->
                     <div id="readout-drag-box" class="grid grid-cols-2 gap-2 text-xs">
                         <div class="bg-slate-950/85 border border-slate-800/90 rounded-lg p-2">
                             <div class="text-[10.5px] text-slate-400">Lực cản ($F_c$)</div>
@@ -685,21 +568,21 @@
                             </div>
                         </div>
                         <div class="bg-slate-950/85 border border-slate-800/90 rounded-lg p-2">
-                            <div class="text-[10.5px] text-slate-400">Công suất cản ($P_c = F_c v$)</div>
-                            <div id="metric-pc" class="font-mono-num font-bold text-sm text-sky-300 mt-0.5">
-                                2.94 kW
+                            <div class="text-[10.5px] text-slate-400">Lực nâng ($F_{\text{nâng}}$)</div>
+                            <div id="metric-flift" class="font-mono-num font-bold text-sm text-emerald-400 mt-0.5">
+                                0.0 N
+                            </div>
+                        </div>
+                        <div class="bg-slate-950/85 border border-slate-800/90 rounded-lg p-2">
+                            <div class="text-[10.5px] text-slate-400">Hợp lực khí động ($R$)</div>
+                            <div id="metric-raero" class="font-mono-num font-bold text-sm text-amber-300 mt-0.5">
+                                147.0 N
                             </div>
                         </div>
                         <div class="bg-slate-950/85 border border-slate-800/90 rounded-lg p-2">
                             <div id="metric-v-label" class="text-[10.5px] text-slate-400">Vận tốc dòng ($\vec{v}_{\text{dòng}}$)</div>
                             <div id="metric-v" class="font-mono-num font-bold text-sm text-cyan-300 mt-0.5">
                                 20.0 m/s
-                            </div>
-                        </div>
-                        <div class="bg-slate-950/85 border border-slate-800/90 rounded-lg p-2">
-                            <div class="text-[10.5px] text-slate-400">Hệ số cản $C_d$</div>
-                            <div id="metric-cd" class="font-mono-num font-bold text-sm text-amber-300 mt-0.5">
-                                0.47
                             </div>
                         </div>
                     </div>
@@ -777,19 +660,33 @@
                 id: 'sphere',
                 name: 'Hình cầu',
                 cd: 0.47,
+                clBase: 0.0,
+                clSlope: 0.0,
                 wakeStrength: 0.65
             },
             cube: {
                 id: 'cube',
                 name: 'Hình lập phương',
                 cd: 1.05,
+                clBase: 0.0,
+                clSlope: 0.0,
                 wakeStrength: 1.0
             },
             streamlined: {
                 id: 'streamlined',
                 name: 'Hình giọt nước',
                 cd: 0.04,
+                clBase: 0.0,
+                clSlope: 0.035,
                 wakeStrength: 0.15
+            },
+            airfoil: {
+                id: 'airfoil',
+                name: 'Cánh máy bay',
+                cd: 0.06,
+                clBase: 0.35,
+                clSlope: 0.085,
+                wakeStrength: 0.22
             }
         };
 
@@ -845,18 +742,21 @@
             vectors: {
                 v: true,
                 fc: true,
+                flift: true,
+                raero: true,
                 fa: true,
                 p: true,
                 fnet: true
             },
 
-            // Thông số mô phỏng Lực cản
+            // Thông số mô phỏng Lực cản & Lực nâng khí động học
             drag: {
                 scenario: 'flow', // 'flow' (dòng chảy tới vật: Fc cùng chiều v_dòng) | 'object' (vật bay trong chất lưu: Fc ngược chiều v_vật)
-                shapeKey: 'sphere',
+                shapeKey: 'airfoil',
                 fluidKey: 'air',
                 v: 20.0,       // m/s
                 area: 0.50,    // m^2
+                aoaDeg: 8,     // góc tấn alpha (độ)
                 time: 0,
                 streamOffsets: Array.from({ length: 13 }, (_, idx) => idx / 12),
                 vortices: Array.from({ length: 14 }, (_, i) => ({
@@ -945,12 +845,12 @@
             const legend = document.getElementById('canvas-legend');
 
             if (mode === 'drag') {
-                statusTitle.textContent = 'Hầm dòng chất lưu — Quan sát đường dòng, vùng xoáy & vectơ vận tốc v, lực cản Fc';
+                statusTitle.textContent = 'Hầm dòng chất lưu — Quan sát Fc, Fnâng, hợp lực khí động R = Fc + Fnâng & vận tốc v';
                 legend.innerHTML = `
-                    <span class="flex items-center gap-1.5"><span class="w-3.5 h-1 rounded bg-cyan-400 inline-block"></span> Vectơ vận tốc $\\vec{v}$</span>
-                    <span class="flex items-center gap-1.5"><span class="w-3.5 h-1 rounded bg-rose-500 inline-block"></span> Vectơ lực cản $\\vec{F}_c$</span>
-                    <span class="flex items-center gap-1.5"><span class="w-3 h-0.5 bg-sky-400 inline-block"></span> Đường dòng (Streamlines)</span>
-                    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full border border-amber-300/80 inline-block"></span> Vùng xoáy sau vật</span>
+                    <span class="flex items-center gap-1.5"><span class="w-3.5 h-1 rounded bg-cyan-400 inline-block"></span> Vận tốc $\\vec{v}$</span>
+                    <span class="flex items-center gap-1.5"><span class="w-3.5 h-1 rounded bg-rose-500 inline-block"></span> Lực cản $\\vec{F}_c$</span>
+                    <span class="flex items-center gap-1.5"><span class="w-3.5 h-1 rounded bg-emerald-400 inline-block"></span> Lực nâng $\\vec{F}_{\\text{nâng}}$</span>
+                    <span class="flex items-center gap-1.5"><span class="w-3.5 h-1 rounded bg-amber-400 inline-block"></span> Hợp lực $\\vec{R} = \\vec{F}_c + \\vec{F}_{\\text{nâng}}$</span>
                 `;
             } else {
                 statusTitle.textContent = 'Mô phỏng Khinh khí cầu — Lực đẩy Archimedes, trọng lực, hợp lực & vectơ vận tốc v';
@@ -992,12 +892,13 @@
 
         function setDragShape(shapeKey) {
             appState.drag.shapeKey = shapeKey;
-            ['sphere', 'cube', 'streamlined'].forEach((k) => {
+            ['sphere', 'cube', 'streamlined', 'airfoil'].forEach((k) => {
                 const btn = document.getElementById(`shape-btn-${k}`);
+                if (!btn) return;
                 if (k === shapeKey) {
-                    btn.className = 'py-2 px-2 rounded-lg text-xs font-semibold transition flex flex-col items-center gap-0.5 bg-sky-600/25 text-sky-200 border border-sky-400/60';
+                    btn.className = 'py-2 px-1.5 rounded-lg text-[11px] font-semibold transition flex flex-col items-center gap-0.5 bg-sky-600/25 text-sky-200 border border-sky-400/60';
                 } else {
-                    btn.className = 'py-2 px-2 rounded-lg text-xs font-semibold transition flex flex-col items-center gap-0.5 bg-slate-800/80 text-slate-300 hover:bg-slate-800 border border-slate-700';
+                    btn.className = 'py-2 px-1.5 rounded-lg text-[11px] font-semibold transition flex flex-col items-center gap-0.5 bg-slate-800/80 text-slate-300 hover:bg-slate-800 border border-slate-700';
                 }
             });
             updateReadouts();
@@ -1019,6 +920,10 @@
         function updateDragFromUI() {
             appState.drag.v = parseFloat(document.getElementById('slider-v').value);
             appState.drag.area = parseFloat(document.getElementById('slider-area').value);
+            const aoaEl = document.getElementById('slider-aoa');
+            if (aoaEl) {
+                appState.drag.aoaDeg = parseFloat(aoaEl.value);
+            }
             updateReadouts();
         }
 
@@ -1051,18 +956,29 @@
             const vOn = appState.vectors.v;
             const btnV = document.getElementById('btn-toggle-vec-v');
             const stV = document.getElementById('status-vec-v');
-            btnV.className = vOn
-                ? 'w-full py-1.5 px-3 rounded-lg text-xs font-bold transition flex items-center justify-between bg-cyan-500/20 text-cyan-200 border border-cyan-400/60'
-                : 'w-full py-1.5 px-3 rounded-lg text-xs font-bold transition flex items-center justify-between bg-slate-800/70 text-slate-400 border border-slate-700';
-            stV.textContent = vOn ? 'BẬT' : 'TẮT';
+            if (btnV && stV) {
+                btnV.className = vOn
+                    ? 'w-full py-1.5 px-3 rounded-lg text-xs font-bold transition flex items-center justify-between bg-cyan-500/20 text-cyan-200 border border-cyan-400/60'
+                    : 'w-full py-1.5 px-3 rounded-lg text-xs font-bold transition flex items-center justify-between bg-slate-800/70 text-slate-400 border border-slate-700';
+                stV.textContent = vOn ? 'BẬT' : 'TẮT';
+            }
 
-            const fcOn = appState.vectors.fc;
-            const btnFc = document.getElementById('btn-toggle-vec-fc');
-            const stFc = document.getElementById('status-vec-fc');
-            btnFc.className = fcOn
-                ? 'w-full py-1.5 px-3 rounded-lg text-xs font-bold transition flex items-center justify-between bg-rose-500/20 text-rose-200 border border-rose-400/60'
-                : 'w-full py-1.5 px-3 rounded-lg text-xs font-bold transition flex items-center justify-between bg-slate-800/70 text-slate-400 border border-slate-700';
-            stFc.textContent = fcOn ? 'BẬT' : 'TẮT';
+            const dragVecConfig = [
+                { key: 'fc', btnId: 'btn-toggle-vec-fc', stId: 'status-vec-fc', activeCls: 'py-1.5 px-2 rounded-lg text-[11px] font-bold transition flex flex-col items-center gap-0.5 bg-rose-500/20 text-rose-200 border border-rose-400/60' },
+                { key: 'flift', btnId: 'btn-toggle-vec-flift', stId: 'status-vec-flift', activeCls: 'py-1.5 px-2 rounded-lg text-[11px] font-bold transition flex flex-col items-center gap-0.5 bg-emerald-500/20 text-emerald-200 border border-emerald-400/60' },
+                { key: 'raero', btnId: 'btn-toggle-vec-raero', stId: 'status-vec-raero', activeCls: 'py-1.5 px-2 rounded-lg text-[11px] font-bold transition flex flex-col items-center gap-0.5 bg-amber-500/20 text-amber-200 border border-amber-400/60' }
+            ];
+
+            dragVecConfig.forEach((cfg) => {
+                const on = appState.vectors[cfg.key];
+                const btn = document.getElementById(cfg.btnId);
+                const st = document.getElementById(cfg.stId);
+                if (!btn || !st) return;
+                btn.className = on
+                    ? cfg.activeCls
+                    : 'py-1.5 px-2 rounded-lg text-[11px] font-bold transition flex flex-col items-center gap-0.5 bg-slate-800/70 text-slate-400 border border-slate-700';
+                st.textContent = on ? 'BẬT' : 'TẮT';
+            });
 
             const liftVecConfig = [
                 { key: 'fa', btnId: 'btn-toggle-vec-fa', stId: 'status-vec-fa', activeCls: 'py-1.5 px-2 rounded-lg text-[11px] font-bold transition flex flex-col items-center gap-0.5 bg-emerald-500/20 text-emerald-200 border border-emerald-400/60' },
@@ -1093,10 +1009,13 @@
             if (appState.mode === 'drag') {
                 appState.drag.v = 20.0;
                 appState.drag.area = 0.50;
+                appState.drag.aoaDeg = 8;
                 document.getElementById('slider-v').value = 20;
                 document.getElementById('slider-area').value = 0.50;
+                const aoaEl = document.getElementById('slider-aoa');
+                if (aoaEl) aoaEl.value = 8;
                 setDragScenario('flow');
-                setDragShape('sphere');
+                setDragShape('airfoil');
                 setDragFluid('air');
             } else {
                 appState.lift.tempInC = 95;
@@ -1110,7 +1029,7 @@
                 setAtmospherePreset('sealevel');
             }
 
-            appState.vectors = { v: true, fc: true, fa: true, p: true, fnet: true };
+            appState.vectors = { v: true, fc: true, flift: true, raero: true, fa: true, p: true, fnet: true };
             syncVectorButtonsUI();
             updateReadouts();
         }
@@ -1119,13 +1038,24 @@
            4. TÍNH TOÁN VẬT LÝ & CẬP NHẬT CHỈ SỐ TRỰC TIẾP
            ===================================================================== */
         function computeDragPhysics() {
-            const shape = SHAPES[appState.drag.shapeKey];
-            const fluid = FLUIDS[appState.drag.fluidKey];
+            const shape = SHAPES[appState.drag.shapeKey] || SHAPES.airfoil;
+            const fluid = FLUIDS[appState.drag.fluidKey] || FLUIDS.air;
             const v = appState.drag.v;
             const A = appState.drag.area;
-            const fc = 0.5 * shape.cd * fluid.rho * A * v * v;
+            const aoaDeg = Number.isFinite(appState.drag.aoaDeg) ? appState.drag.aoaDeg : 0;
+            const aoaRad = (aoaDeg * Math.PI) / 180;
+
+            // Hệ số cản thực tế tăng nhẹ theo sin^2(góc tấn); hệ số nâng tỉ lệ với góc tấn (có giới hạn thất tốc quanh 16°)
+            const stallFactor = Math.abs(aoaDeg) <= 16 ? 1 : Math.max(0.45, 1 - (Math.abs(aoaDeg) - 16) * 0.12);
+            const cdEff = shape.cd + 1.15 * Math.sin(aoaRad) * Math.sin(aoaRad);
+            const clEff = (shape.clBase + shape.clSlope * aoaDeg) * stallFactor;
+
+            const q = 0.5 * fluid.rho * v * v * A;
+            const fc = q * cdEff;
+            const fLift = q * clEff;
+            const rAero = Math.hypot(fc, fLift);
             const pc = fc * v;
-            return { shape, fluid, v, A, fc, pc };
+            return { shape, fluid, v, A, aoaDeg, cdEff, clEff, fc, fLift, rAero, pc };
         }
 
         function computeLiftPhysics() {
@@ -1188,18 +1118,25 @@
         }
 
         function updateReadouts() {
-            // Cập nhật chỉ số Lực cản
+            // Cập nhật chỉ số Lực cản & Lực nâng khí động học
             const d = computeDragPhysics();
-            document.getElementById('label-cd-badge').textContent = `Cd = ${d.shape.cd.toFixed(2)}`;
-            document.getElementById('label-rho-drag-badge').textContent = `${d.fluid.rho} kg/m³`;
+            const labelCdBadge = document.getElementById('label-cd-badge');
+            if (labelCdBadge) labelCdBadge.textContent = `Cd=${d.cdEff.toFixed(2)} | Cl=${d.clEff.toFixed(2)}`;
+            const labelRhoDragBadge = document.getElementById('label-rho-drag-badge');
+            if (labelRhoDragBadge) labelRhoDragBadge.textContent = `${d.fluid.rho} kg/m³`;
             document.getElementById('val-v').textContent = `${d.v.toFixed(1)} m/s`;
             document.getElementById('val-area').textContent = `${d.A.toFixed(2)} m²`;
+            const valAoaEl = document.getElementById('val-aoa');
+            if (valAoaEl) valAoaEl.textContent = `${d.aoaDeg >= 0 ? '+' : ''}${d.aoaDeg.toFixed(0)}°`;
 
             document.getElementById('metric-fc').textContent = formatForce(d.fc);
-            document.getElementById('metric-pc').textContent =
-                d.pc >= 1000 ? `${(d.pc / 1000).toFixed(2)} kW` : `${d.pc.toFixed(1)} W`;
+            const mLiftEl = document.getElementById('metric-flift');
+            if (mLiftEl) mLiftEl.textContent = formatForce(d.fLift);
+            const mRaeroEl = document.getElementById('metric-raero');
+            if (mRaeroEl) mRaeroEl.textContent = formatForce(d.rAero);
             document.getElementById('metric-v').textContent = `${d.v.toFixed(1)} m/s`;
-            document.getElementById('metric-cd').textContent = d.shape.cd.toFixed(2);
+            const metricCdEl = document.getElementById('metric-cd');
+            if (metricCdEl) metricCdEl.textContent = d.shape.cd.toFixed(2);
 
             // Cập nhật chỉ số Khinh khí cầu
             const l = computeLiftPhysics();
@@ -1301,15 +1238,18 @@
         }
 
         /**
-         * Vẽ hình dạng vật thể theo tiết diện A
+         * Vẽ hình dạng vật thể theo tiết diện A và góc tấn alpha
          */
-        function drawDragObjectShape(shapeKey, cx, cy, halfSize) {
+        function drawDragObjectShape(shapeKey, cx, cy, halfSize, aoaDeg = 0) {
             if (!Number.isFinite(cx) || !Number.isFinite(cy) || !Number.isFinite(halfSize) || halfSize <= 0) {
                 return;
             }
 
             ctx.save();
             ctx.translate(cx, cy);
+            // Góc tấn dương: mũi bên trái hếch lên trên (xoay ngược chiều kim đồng hồ trong canvas là góc âm)
+            const tiltRad = -((Number.isFinite(aoaDeg) ? aoaDeg : 0) * Math.PI) / 180;
+            ctx.rotate(tiltRad);
 
             const grad = ctx.createLinearGradient(-halfSize, -halfSize, halfSize, halfSize);
             grad.addColorStop(0, '#38bdf8');
@@ -1348,6 +1288,33 @@
                 ctx.arc(noseX + r, 0, r, -Math.PI / 2, Math.PI / 2, true);
                 ctx.quadraticCurveTo(noseX + r * 1.8, r * 0.92, tailX, 0);
                 ctx.quadraticCurveTo(noseX + r * 1.8, -r * 0.92, noseX + r, -r);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+            } else if (shapeKey === 'airfoil') {
+                // Tiết diện cánh máy bay (NACA bất đối xứng: mặt trên cong vồng tạo vận tốc cao / áp suất thấp)
+                const leadingX = -halfSize * 1.55;
+                const trailingX = halfSize * 2.15;
+                const thickness = halfSize * 0.85;
+
+                ctx.beginPath();
+                ctx.moveTo(leadingX, 0);
+                ctx.bezierCurveTo(
+                    leadingX,
+                    -thickness * 1.15,
+                    halfSize * 0.2,
+                    -thickness * 1.05,
+                    trailingX,
+                    thickness * 0.08
+                );
+                ctx.bezierCurveTo(
+                    halfSize * 0.35,
+                    thickness * 0.42,
+                    leadingX,
+                    thickness * 0.55,
+                    leadingX,
+                    0
+                );
                 ctx.closePath();
                 ctx.fill();
                 ctx.stroke();
@@ -1451,10 +1418,8 @@
             }
 
             // 3. Vẽ vật cản
-            drawDragObjectShape(d.shape.id, objX, objY, halfSize);
+            drawDragObjectShape(d.shape.id, objX, objY, halfSize, d.aoaDeg);
 
-            // Nhãn thông số vật thể trên Canvas
-            ctx.save();
             // 4. Vẽ vectơ vận tốc tương đối \vec{v} (hướng từ trái sang phải)
             const isFlowScenario = appState.drag.scenario !== 'object';
             const vSymbol = isFlowScenario ? 'v_dòng' : 'v_vật';
@@ -1463,7 +1428,7 @@
                 const vLen = Math.min(width * 0.25, Math.max(36, 28 + d.v * 2.2));
                 const vStartX = Math.max(24, objX - halfSize - vLen - 22);
                 const vEndX = vStartX + vLen;
-                const vY = objY - halfSize - 24;
+                const vY = objY - halfSize - 32;
                 drawVectorArrow(
                     vStartX,
                     vY,
@@ -1476,23 +1441,71 @@
                 );
             }
 
-            // 5. Vẽ vectơ lực cản \vec{F}_c:
-            // Khi v là vận tốc dòng chảy tới vật đứng yên (mặc định), \vec{F}_c cùng chiều \vec{v}_dòng (sang phải).
-            // Khi chuyển sang kịch bản vật chuyển động sang phải trong chất lưu đứng yên, \vec{F}_c ngược chiều \vec{v}_vật (sang trái).
-            if (appState.vectors.fc) {
-                const fcLen = Math.min(width * 0.34, Math.max(28, Math.log10(d.fc + 10) * 44));
-                const fcDir = isFlowScenario ? 1 : -1;
-                const fcStartX = objX;
-                const fcEndX = objX + fcDir * fcLen;
+            // 5. Tính toán tỷ lệ thống nhất cho tam giác / hình bình hành lực: \vec{R} = \vec{F}_c + \vec{F}_{\text{nâng}}
+            const maxAeroForce = Math.max(d.fc, Math.abs(d.fLift), d.rAero, 1);
+            const maxAeroPx = Math.min(width * 0.28, height * 0.28, 125);
+            const aeroScale = maxAeroPx / maxAeroForce;
+
+            const fcDir = isFlowScenario ? 1 : -1;
+            const fcDx = fcDir * (d.fc > 0.05 ? Math.max(20, d.fc * aeroScale) : 0);
+            // Trong canvas trục Y hướng xuống nên lực nâng dương (hướng lên) có dy âm
+            const liftDy = Math.abs(d.fLift) > 0.05
+                ? -Math.sign(d.fLift) * Math.max(20, Math.abs(d.fLift) * aeroScale)
+                : 0;
+
+            // Vẽ nét đứt quy tắc hình bình hành khi đồng thời hiển thị cả Fc, Fnâng và R
+            if (appState.vectors.fc && appState.vectors.flift && appState.vectors.raero && Math.abs(fcDx) > 4 && Math.abs(liftDy) > 4) {
+                ctx.save();
+                ctx.strokeStyle = 'rgba(251, 191, 36, 0.45)';
+                ctx.setLineDash([4, 4]);
+                ctx.lineWidth = 1.3;
+                ctx.beginPath();
+                ctx.moveTo(objX + fcDx, objY);
+                ctx.lineTo(objX + fcDx, objY + liftDy);
+                ctx.lineTo(objX, objY + liftDy);
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // Vectơ lực cản \vec{F}_c
+            if (appState.vectors.fc && Math.abs(fcDx) > 2) {
                 drawVectorArrow(
-                    fcStartX,
+                    objX,
                     objY,
-                    fcEndX,
+                    objX + fcDx,
                     objY,
                     '#f43f5e',
                     `Fc = ${formatForce(d.fc)}`,
                     fcDir > 0 ? -18 : -24,
                     18
+                );
+            }
+
+            // Vectơ lực nâng khí động học \vec{F}_{\text{nâng}}
+            if (appState.vectors.flift && Math.abs(liftDy) > 2) {
+                drawVectorArrow(
+                    objX,
+                    objY,
+                    objX,
+                    objY + liftDy,
+                    '#34d399',
+                    `Fnâng = ${formatForce(d.fLift)}`,
+                    -98,
+                    liftDy < 0 ? -6 : 16
+                );
+            }
+
+            // Vectơ hợp lực khí động lực học \vec{R} = \vec{F}_c + \vec{F}_{\text{nâng}}
+            if (appState.vectors.raero && (Math.abs(fcDx) > 2 || Math.abs(liftDy) > 2)) {
+                drawVectorArrow(
+                    objX,
+                    objY,
+                    objX + fcDx,
+                    objY + liftDy,
+                    '#fbbf24',
+                    `R = ${formatForce(d.rAero)}`,
+                    fcDir > 0 ? 8 : -88,
+                    liftDy <= 0 ? -8 : 16
                 );
             }
         }

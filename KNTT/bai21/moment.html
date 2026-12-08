@@ -39,6 +39,17 @@
       padding: 0;
     }
 
+    /* Giữ công thức MathJax nội dòng nằm thẳng hàng, không tự xuống dòng */
+    mjx-container[jax="SVG"] {
+      display: inline-block !important;
+      vertical-align: middle;
+      margin: 0 1px;
+    }
+    mjx-container[jax="SVG"][display="true"] {
+      display: block !important;
+      margin: 0.4em 0;
+    }
+
     /* Custom clean range slider styling */
     input[type="range"].lab-slider {
       -webkit-appearance: none;

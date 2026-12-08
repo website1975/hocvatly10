@@ -1,0 +1,2128 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mô phỏng 2D & 3D Thí nghiệm Joule - Bảo toàn Năng lượng</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <!-- MathJax for Mathematical Formulas -->
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']]
+            },
+            svg: { fontCache: 'global' }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Three.js & OrbitControls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9;
+            color: #0f172a;
+        }
+        .font-mono-num {
+            font-family: 'JetBrains Mono', monospace;
+            font-variant-numeric: tabular-nums;
+        }
+        /* Fix MathJax SVG breaking lines inside flex/inline labels */
+        mjx-container {
+            display: inline-block !important;
+            vertical-align: middle !important;
+            line-height: 1 !important;
+            margin: 0 1px !important;
+        }
+        mjx-container svg {
+            display: inline-block !important;
+            vertical-align: baseline !important;
+        }
+        /* Custom Range Slider */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            cursor: pointer;
+        }
+        input[type="range"]::-webkit-slider-runnable-track {
+            height: 6px;
+            border-radius: 999px;
+            background: #cbd5e1;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 18px;
+            width: 18px;
+            border-radius: 50%;
+            background: #2563eb;
+            margin-top: -6px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+            transition: transform 0.15s ease, background-color 0.15s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+            background: #1d4ed8;
+        }
+        input[type="range"]:disabled::-webkit-slider-thumb {
+            background: #94a3b8;
+            cursor: not-allowed;
+        }
+        .viewport-container {
+            position: relative;
+            width: 100%;
+            height: 520px;
+            border-radius: 0.75rem;
+            overflow: hidden;
+            user-select: none;
+            background: radial-gradient(circle at 50% 35%, #f8fafc 0%, #e2e8f0 100%);
+        }
+        @media (min-width: 1024px) {
+            .viewport-container {
+                height: 560px;
+            }
+        }
+        #threeCanvas, #twoDCanvas {
+            position: absolute;
+            inset: 0;
+            display: block;
+            width: 100%;
+            height: 100%;
+            outline: none;
+        }
+        .view-hidden {
+            visibility: hidden !important;
+            opacity: 0 !important;
+            pointer-events: none !important;
+        }
+        .energy-bar {
+            transition: width 0.08s linear;
+        }
+        /* Floating 3D Callout Labels */
+        .callout-3d {
+            position: absolute;
+            transform: translate(-50%, -50%);
+            width: 28px;
+            height: 28px;
+            border-radius: 9999px;
+            background: rgba(255, 255, 255, 0.95);
+            border: 2px solid #0f172a;
+            color: #0f172a;
+            font-weight: 700;
+            font-size: 11px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.18);
+            cursor: pointer;
+            transition: all 0.18s ease;
+            z-index: 15;
+        }
+        .callout-3d:hover, .callout-3d.active {
+            background: #2563eb;
+            border-color: #1d4ed8;
+            color: #ffffff;
+            transform: translate(-50%, -50%) scale(1.18);
+            z-index: 20;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-slate-900 text-white shadow-md border-b border-slate-800 sticky top-0 z-30">
+        <div class="max-w-[1480px] mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="bg-gradient-to-br from-blue-500 to-indigo-600 p-2 rounded-xl shadow-inner">
+                    <i data-lucide="layers" class="w-6 h-6 text-amber-300"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-base md:text-lg font-bold tracking-tight">Mô phỏng Thí nghiệm Joule: Cơ năng thành Nội năng</h1>
+                        <span class="hidden sm:inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-400/20 text-emerald-300 border border-emerald-400/30">2D & 3D Hợp nhất</span>
+                    </div>
+                    <p class="text-xs text-slate-400">Phòng thí nghiệm ảo tương tác • Định luật bảo toàn năng lượng & Đương lượng cơ nhiệt (1845)</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 flex-wrap">
+                <button id="btnToggleCutaway" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-300 transition">
+                    <i data-lucide="scissors" class="w-4 h-4"></i>
+                    <span>Mặt cắt xuyên thấu: <strong id="cutawayStatusText">BẬT</strong></span>
+                </button>
+                <button id="btnToggleLabels" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sky-300 transition">
+                    <i data-lucide="tag" class="w-4 h-4"></i>
+                    <span>Nhãn cấu tạo (1)-(5): <strong id="labelStatusText">BẬT</strong></span>
+                </button>
+                <button id="theoryModalBtn" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white transition shadow-sm">
+                    <i data-lucide="book-open" class="w-4 h-4"></i>
+                    <span>Cơ sở lý thuyết</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Workspace Grid -->
+    <main class="flex-1 max-w-[1480px] w-full mx-auto p-3 md:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-5">
+
+        <!-- Left / Center Column: Unified 2D/3D Viewport + Energy Chart (8 cols on lg ~ 67%) -->
+        <div class="lg:col-span-8 flex flex-col gap-4">
+
+            <!-- Viewport Card -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3 flex flex-col">
+                <!-- Top Bar: View Mode Tabs (2D / 3D) + Action Buttons -->
+                <div class="flex flex-wrap items-center justify-between gap-2.5 pb-3 mb-2.5 border-b border-slate-100">
+                    <!-- Prominent 2D / 3D Switcher Tabs -->
+                    <div class="inline-flex p-1 rounded-xl bg-slate-100 border border-slate-200/80 shadow-inner" role="tablist">
+                        <button id="tabMode2D" role="tab" aria-selected="true" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-white text-blue-700 shadow-sm transition">
+                            <i data-lucide="pen-tool" class="w-4 h-4"></i>
+                            <span>Sơ đồ 2D trực quan</span>
+                        </button>
+                        <button id="tabMode3D" role="tab" aria-selected="false" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition">
+                            <i data-lucide="box" class="w-4 h-4"></i>
+                            <span>Mô hình 3D tương tác</span>
+                        </button>
+                    </div>
+
+                    <!-- Simulation Action Buttons -->
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                        <button id="btnDropBatch" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white shadow-sm transition disabled:opacity-40 disabled:pointer-events-none">
+                            <i data-lucide="play" class="w-4 h-4"></i>
+                            <span>Thả tạ (<span id="btnBatchCountText">5</span> lần)</span>
+                        </button>
+                        <button id="btnDropOnceMore" class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-blue-600 hover:bg-blue-700 active:scale-95 text-white shadow-sm transition disabled:opacity-40 disabled:pointer-events-none" title="Tự động quay tay quay nâng tạ và thả thêm 1 lần nữa">
+                            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                            <span>Thả thêm 1 lần</span>
+                        </button>
+                        <button id="btnPauseResume" class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-amber-500 hover:bg-amber-600 active:scale-95 text-white shadow-sm transition disabled:opacity-40 disabled:pointer-events-none">
+                            <i data-lucide="pause" id="iconPauseResume" class="w-4 h-4"></i>
+                            <span id="textPauseResume">Tạm dừng</span>
+                        </button>
+                        <button id="btnReset" class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+                            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                            <span>Đặt lại</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Unified Canvas Container (Hosts both 2D Canvas and 3D WebGL Canvas) -->
+                <div class="viewport-container border border-slate-200" id="viewportContainer">
+                    <!-- 2D High-DPI Canvas -->
+                    <canvas id="twoDCanvas" class="w-full h-full"></canvas>
+
+                    <!-- 3D Three.js Canvas -->
+                    <canvas id="threeCanvas" class="w-full h-full view-hidden"></canvas>
+
+                    <!-- Floating 3D Callout Badges (1)-(5) -->
+                    <div id="calloutLayer" class="absolute inset-0 pointer-events-none hidden">
+                        <button data-part="1" class="callout-3d pointer-events-auto active" id="badge-1" title="(1) Hai quả nặng đối xứng">(1)</button>
+                        <button data-part="2" class="callout-3d pointer-events-auto" id="badge-2" title="(2) Hệ thống dây treo & ròng rọc">(2)</button>
+                        <button data-part="3" class="callout-3d pointer-events-auto" id="badge-3" title="(3) Trục quấn dây & tay quay">(3)</button>
+                        <button data-part="4" class="callout-3d pointer-events-auto" id="badge-4" title="(4) Bình nhiệt lượng kế đồng">(4)</button>
+                        <button data-part="5" class="callout-3d pointer-events-auto" id="badge-5" title="(5) Nhiệt kế thủy ngân">(5)</button>
+                    </div>
+
+                    <!-- 2D Interactive Hover Tooltip -->
+                    <div id="twoDTooltip" class="hidden absolute z-20 max-w-xs bg-slate-900/95 text-white text-xs rounded-xl px-3 py-2 shadow-xl border border-slate-700 pointer-events-none leading-relaxed"></div>
+
+                    <!-- Top-Left Status Pill -->
+                    <div class="absolute top-3 left-3 bg-white/90 backdrop-blur-md px-3 py-1.5 rounded-xl border border-slate-200/80 shadow-sm text-xs flex items-center gap-2 pointer-events-none">
+                        <span id="statusDot" class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                        <span id="statusText" class="font-semibold text-slate-700">Sẵn sàng thả vật nặng</span>
+                    </div>
+
+                    <!-- Top-Right Magnified Thermometer HUD (Always visible in both 2D & 3D) -->
+                    <div class="absolute top-3 right-3 bg-white/95 backdrop-blur-md p-2.5 rounded-xl border border-slate-200 shadow-md w-44 pointer-events-none">
+                        <div class="flex items-center justify-between text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">
+                            <span>Kính lúp Nhiệt kế (5)</span>
+                            <i data-lucide="thermometer" class="w-3.5 h-3.5 text-rose-500"></i>
+                        </div>
+                        <div class="bg-rose-50 border border-rose-200 rounded-lg py-1 px-2 text-center mb-1.5">
+                            <span id="hudTempValue" class="font-mono-num text-base font-bold text-rose-600">20.00 °C</span>
+                        </div>
+                        <!-- Visual Thermometer Scale Bar -->
+                        <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden p-0.5 border border-slate-300/60">
+                            <div id="hudMercuryBar" class="h-full bg-gradient-to-r from-rose-400 to-red-600 rounded-full transition-all duration-100" style="width: 15%"></div>
+                        </div>
+                        <div class="flex justify-between items-center text-[10px] font-mono-num text-slate-500 mt-1 whitespace-nowrap">
+                            <span>$T_0$: <span id="hudScaleMin">20.0°</span></span>
+                            <span>$\Delta T$: <strong id="hudDeltaT" class="text-amber-600">+0.00°</strong></span>
+                        </div>
+                    </div>
+
+                    <!-- Bottom Bar: Camera Presets (3D only) + Live Drop & Height Telemetry -->
+                    <div class="absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+                        <div id="cameraPresetsBar" class="hidden items-center gap-1.5 flex-wrap bg-slate-900/85 backdrop-blur-md p-1.5 rounded-xl border border-slate-700/70 shadow-lg pointer-events-auto">
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-1.5 flex items-center gap-1">
+                                <i data-lucide="video" class="w-3 h-3 text-sky-400"></i> Góc nhìn 3D:
+                            </span>
+                            <button data-cam="overview" class="cam-preset-btn active px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-blue-600 text-white transition">Toàn cảnh</button>
+                            <button data-cam="calorimeter" class="cam-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-200 hover:bg-slate-700 transition">Bình nhiệt lượng kế</button>
+                            <button data-cam="thermometer" class="cam-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-200 hover:bg-slate-700 transition">Nhiệt kế</button>
+                            <button data-cam="weights" class="cam-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-200 hover:bg-slate-700 transition">Quả nặng & Ròng rọc</button>
+                        </div>
+
+                        <div id="twoDHintBadge" class="bg-white/90 backdrop-blur-md text-slate-600 px-3 py-1.5 rounded-xl text-[11px] font-medium border border-slate-200 shadow-sm pointer-events-none">
+                            💡 Rê chuột hoặc nhấp vào các số <strong>(1)–(5)</strong> trên sơ đồ để xem chi tiết cấu tạo
+                        </div>
+
+                        <div class="bg-slate-900/85 backdrop-blur-md text-white px-3 py-1.5 rounded-xl text-xs font-medium flex items-center gap-2.5 border border-slate-700/70 pointer-events-none ml-auto whitespace-nowrap">
+                            <span>Đã thả: <strong id="completedDropsDisplay" class="text-amber-400 font-mono-num">0</strong> lần</span>
+                            <span class="text-slate-500">|</span>
+                            <span>Độ cao $h$: <strong id="currentHeightDisplay" class="text-sky-300 font-mono-num">1.50 m</strong></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Interactive Part Description Box -->
+                <div class="mt-3 bg-slate-50 rounded-xl p-3 border border-slate-200/80">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                            <i data-lucide="info" class="w-3.5 h-3.5 text-blue-600"></i>
+                            Thuyết minh cấu tạo thiết bị thí nghiệm Joule
+                        </span>
+                        <span id="interactionHintText" class="text-[11px] text-slate-400 hidden sm:inline">Nhấp vào từng bộ phận để xem nguyên lý</span>
+                    </div>
+                    <div class="grid grid-cols-5 gap-1.5 mb-2" id="partButtons">
+                        <button data-part="1" class="part-btn active px-2 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white shadow-sm transition text-center">(1) Quả nặng</button>
+                        <button data-part="2" class="part-btn px-2 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-blue-50 text-slate-700 border border-slate-200 transition text-center">(2) Dây & Ròng rọc</button>
+                        <button data-part="3" class="part-btn px-2 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-blue-50 text-slate-700 border border-slate-200 transition text-center">(3) Trục & Tay quay</button>
+                        <button data-part="4" class="part-btn px-2 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-blue-50 text-slate-700 border border-slate-200 transition text-center">(4) Nhiệt lượng kế</button>
+                        <button data-part="5" class="part-btn px-2 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-blue-50 text-slate-700 border border-slate-200 transition text-center">(5) Nhiệt kế</button>
+                    </div>
+                    <p id="partDescription" class="text-xs md:text-sm text-slate-700 bg-white p-2.5 rounded-lg border border-slate-200 leading-relaxed">
+                        <strong>(1) Hai quả nặng đối xứng:</strong> Mỗi quả có khối lượng $m$ (tổng khối lượng $M = 2m$), treo ở độ cao $h$ dọc theo hai cột trụ khắc vạch. Khi rơi chậm rãi và đều đặn, thế năng trọng trường của chúng giảm đi và sinh công cơ học làm quay hệ thống.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Real-time Energy Transformation & Conservation Card -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                        <i data-lucide="bar-chart-3" class="w-4 h-4 text-blue-600"></i>
+                        Biểu đồ Chuyển hóa & Bảo toàn Năng lượng (Lượt thả hiện tại)
+                    </h2>
+                    <span class="text-xs font-mono-num bg-blue-50 text-blue-700 border border-blue-200 px-2.5 py-1 rounded-md font-semibold">
+                        Thế năng ban đầu $W_{t0} = 2mgh =$ <span id="initWtDisplay">294.0</span> J
+                    </span>
+                </div>
+
+                <!-- Energy Bars -->
+                <div class="space-y-3 mb-4">
+                    <!-- Potential Energy -->
+                    <div>
+                        <div class="flex justify-between text-xs font-medium mb-1">
+                            <span class="text-blue-700 font-semibold">Thế năng trọng trường còn lại ($W_t = 2mgh_t$)</span>
+                            <span class="font-mono-num font-bold text-blue-700"><span id="valWt">294.0</span> J (<span id="pctWt">100</span>%)</span>
+                        </div>
+                        <div class="w-full bg-slate-100 h-3 rounded-full overflow-hidden border border-slate-200/60">
+                            <div id="barWt" class="energy-bar bg-blue-500 h-full rounded-full" style="width: 100%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Kinetic Energy -->
+                    <div>
+                        <div class="flex justify-between text-xs font-medium mb-1">
+                            <span class="text-amber-600 font-semibold">Động năng tịnh tiến & quay ($W_đ$)</span>
+                            <span class="font-mono-num font-bold text-amber-600"><span id="valWd">0.0</span> J (<span id="pctWd">0</span>%)</span>
+                        </div>
+                        <div class="w-full bg-slate-100 h-3 rounded-full overflow-hidden border border-slate-200/60">
+                            <div id="barWd" class="energy-bar bg-amber-500 h-full rounded-full" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Internal Energy Increase -->
+                    <div>
+                        <div class="flex justify-between text-xs font-medium mb-1">
+                            <span class="text-rose-600 font-semibold">Độ tăng nội năng chất lỏng trong lượt ($\Delta U_{\text{lượt}}$)</span>
+                            <span class="font-mono-num font-bold text-rose-600"><span id="valDeltaU">0.0</span> J (<span id="pctDeltaU">0</span>%)</span>
+                        </div>
+                        <div class="w-full bg-slate-100 h-3 rounded-full overflow-hidden border border-slate-200/60">
+                            <div id="barDeltaU" class="energy-bar bg-rose-500 h-full rounded-full" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Heat Loss (Shown in Real Mode) -->
+                    <div id="lossBarContainer" class="hidden">
+                        <div class="flex justify-between text-xs font-medium mb-1">
+                            <span class="text-slate-600 font-semibold">Hao phí ma sát ổ trục & tỏa nhiệt môi trường ($Q_{\text{hao phí}}$)</span>
+                            <span class="font-mono-num font-bold text-slate-600"><span id="valLoss">0.0</span> J (<span id="pctLoss">0</span>%)</span>
+                        </div>
+                        <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden border border-slate-200/60">
+                            <div id="barLoss" class="energy-bar bg-slate-400 h-full rounded-full" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Cumulative Quantitative Metrics Grid -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-3 border-t border-slate-100">
+                    <div class="bg-blue-50/70 border border-blue-100 rounded-xl p-2.5">
+                        <div class="text-[11px] text-blue-800 font-medium mb-0.5">Tổng công trọng lực ($A$)</div>
+                        <div class="text-base font-bold font-mono-num text-blue-950" id="calcWorkA">0.00 J</div>
+                    </div>
+                    <div class="bg-rose-50/70 border border-rose-100 rounded-xl p-2.5">
+                        <div class="text-[11px] text-rose-800 font-medium mb-0.5">Tổng nội năng tăng ($\Delta U = Q$)</div>
+                        <div class="text-base font-bold font-mono-num text-rose-950" id="calcHeatQ">0.00 J</div>
+                    </div>
+                    <div class="bg-amber-50/70 border border-amber-100 rounded-xl p-2.5">
+                        <div class="text-[11px] text-amber-800 font-medium mb-0.5">Độ tăng nhiệt độ ($\Delta T$)</div>
+                        <div class="text-base font-bold font-mono-num text-amber-950" id="calcDeltaT">+0.000 °C</div>
+                    </div>
+                    <div class="bg-emerald-50/70 border border-emerald-100 rounded-xl p-2.5">
+                        <div class="text-[11px] text-emerald-800 font-medium mb-0.5">Đương lượng cơ nhiệt ($J$)</div>
+                        <div class="text-base font-bold font-mono-num text-emerald-950" id="calcJouleEq">4.186 J/cal</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column: Parameters Control & Data Logger (4 cols on lg ~ 33%) -->
+        <div class="lg:col-span-4 flex flex-col gap-4">
+
+            <!-- Parameters Card -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
+                <div class="flex items-center justify-between gap-2 pb-2.5 mb-3 border-b border-slate-100">
+                    <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                        <i data-lucide="sliders" class="w-4 h-4 text-blue-600 shrink-0"></i>
+                        <span>Thông số thiết lập thí nghiệm</span>
+                    </h2>
+                    <span class="text-[11px] font-medium text-slate-500 bg-slate-100 px-2 py-0.5 rounded whitespace-nowrap shrink-0">$g = 9.8\text{ m/s}^2$</span>
+                </div>
+
+                <div class="space-y-3.5">
+                    <!-- Single Weight Mass m (1 - 20 kg) -->
+                    <div>
+                        <div class="flex items-center justify-between gap-2 text-xs mb-1">
+                            <label for="sliderSingleMass" class="font-semibold text-slate-700 whitespace-nowrap">Khối lượng mỗi quả nặng ($m$)</label>
+                            <span class="font-mono-num font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded whitespace-nowrap shrink-0" id="dispSingleMassLabel">10 kg (Tổng $M = 20$ kg)</span>
+                        </div>
+                        <input type="range" id="sliderSingleMass" min="1" max="20" step="1" value="10" class="w-full">
+                    </div>
+
+                    <!-- Drop Height h (0.5 - 3.0 m) -->
+                    <div>
+                        <div class="flex items-center justify-between gap-2 text-xs mb-1">
+                            <label for="sliderHeight" class="font-semibold text-slate-700 whitespace-nowrap">Độ cao thả rơi ($h$)</label>
+                            <span class="font-mono-num font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded whitespace-nowrap shrink-0"><span id="dispHeight">1.50</span> m</span>
+                        </div>
+                        <input type="range" id="sliderHeight" min="0.5" max="3.0" step="0.1" value="1.5" class="w-full">
+                    </div>
+
+                    <!-- Repeat Drops N (1 - 20) -->
+                    <div>
+                        <div class="flex items-center justify-between gap-2 text-xs mb-1">
+                            <label for="sliderDrops" class="font-semibold text-slate-700 whitespace-nowrap">Số lần thả liên tiếp ($N$)</label>
+                            <span class="font-mono-num font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded whitespace-nowrap shrink-0"><span id="dispDrops">5</span> lần</span>
+                        </div>
+                        <input type="range" id="sliderDrops" min="1" max="20" step="1" value="5" class="w-full">
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                        <!-- Liquid Type -->
+                        <div>
+                            <label for="selectLiquid" class="block text-xs font-semibold text-slate-700 mb-1 whitespace-nowrap">Loại chất lỏng</label>
+                            <select id="selectLiquid" class="w-full text-xs font-medium bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-2 text-slate-800 focus:outline-none focus:border-blue-500">
+                                <option value="water" data-c="4186" data-color="#0ea5e9" data-warm="#f97316">Nước ($c = 4186$ J/kg·K)</option>
+                                <option value="alcohol" data-c="2400" data-color="#8b5cf6" data-warm="#ec4899">Rượu ($c = 2400$ J/kg·K)</option>
+                                <option value="oil" data-c="2000" data-color="#eab308" data-warm="#dc2626">Dầu ($c = 2000$ J/kg·K)</option>
+                            </select>
+                        </div>
+
+                        <!-- Liquid Mass ml (0.2 - 2.0 kg) -->
+                        <div>
+                            <div class="flex items-center justify-between gap-1 text-xs mb-1">
+                                <label for="sliderLiquidMass" class="font-semibold text-slate-700 whitespace-nowrap">Khối lượng chất lỏng ($m_l$)</label>
+                                <span class="font-mono-num font-bold text-blue-600 whitespace-nowrap shrink-0"><span id="dispLiquidMass">0.5</span> kg</span>
+                            </div>
+                            <input type="range" id="sliderLiquidMass" min="0.2" max="2.0" step="0.1" value="0.5" class="w-full mt-1.5">
+                        </div>
+                    </div>
+
+                    <!-- Initial Temp & Simulation Speed -->
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <div class="flex items-center justify-between gap-1 text-xs mb-1">
+                                <label for="sliderInitTemp" class="font-semibold text-slate-700 whitespace-nowrap">Nhiệt độ đầu ($T_0$)</label>
+                                <span class="font-mono-num font-bold text-slate-700 whitespace-nowrap shrink-0"><span id="dispInitTemp">20.00</span> °C</span>
+                            </div>
+                            <input type="range" id="sliderInitTemp" min="15" max="30" step="0.5" value="20" class="w-full">
+                        </div>
+                        <div>
+                            <div class="flex items-center justify-between gap-1 text-xs mb-1">
+                                <label for="sliderSpeed" class="font-semibold text-slate-700 whitespace-nowrap">Tốc độ mô phỏng</label>
+                                <span class="font-mono-num font-bold text-purple-600 whitespace-nowrap shrink-0"><span id="dispSpeed">1.0</span>x</span>
+                            </div>
+                            <input type="range" id="sliderSpeed" min="0.5" max="3.0" step="0.5" value="1.0" class="w-full">
+                        </div>
+                    </div>
+
+                    <!-- Ideal vs Real Mode Selector -->
+                    <div class="pt-2 border-t border-slate-100">
+                        <span class="block text-xs font-semibold text-slate-700 mb-1.5">Điều kiện truyền năng lượng:</span>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button id="modeIdealBtn" class="px-2.5 py-2 rounded-xl text-xs font-semibold border-2 border-blue-600 bg-blue-50 text-blue-800 transition text-left">
+                                <div class="font-bold">Lý tưởng (100%)</div>
+                                <div class="text-[10px] text-blue-600 font-normal">Cách nhiệt hoàn toàn ($A = Q$)</div>
+                            </button>
+                            <button id="modeRealBtn" class="px-2.5 py-2 rounded-xl text-xs font-semibold border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 transition text-left">
+                                <div class="font-bold">Có hao phí (88%)</div>
+                                <div class="text-[10px] text-slate-500 font-normal">12% tỏa nhiệt ra môi trường</div>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Data Logger Card -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex-1 flex flex-col">
+                <div class="flex items-center justify-between pb-2.5 mb-2.5 border-b border-slate-100">
+                    <div>
+                        <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                            <i data-lucide="table" class="w-4 h-4 text-emerald-600"></i>
+                            Bảng ghi kết quả thực nghiệm
+                        </h2>
+                        <p class="text-[11px] text-slate-400">Tự động ghi nhận sau mỗi lượt thả hoàn tất</p>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button id="btnRecordManual" class="flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition" title="Ghi thêm dòng hiện tại">
+                            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                            <span>Ghi</span>
+                        </button>
+                        <button id="btnExportCSV" class="flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-semibold bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 transition" title="Tải xuống file CSV">
+                            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                            <span>CSV</span>
+                        </button>
+                        <button id="btnClearData" class="p-1.5 rounded-lg text-rose-600 bg-rose-50 hover:bg-rose-100 transition" title="Xóa toàn bộ bảng">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto flex-1 max-h-[270px] overflow-y-auto border border-slate-200 rounded-xl">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead class="bg-slate-100 text-slate-700 font-semibold sticky top-0">
+                            <tr>
+                                <th class="py-2 px-1.5 border-b border-slate-200">Lần</th>
+                                <th class="py-2 px-1.5 border-b border-slate-200">Chế độ</th>
+                                <th class="py-2 px-1.5 border-b border-slate-200">$m$ (kg)</th>
+                                <th class="py-2 px-1.5 border-b border-slate-200">$h$ (m)</th>
+                                <th class="py-2 px-1.5 border-b border-slate-200">$A$ (J)</th>
+                                <th class="py-2 px-1.5 border-b border-slate-200">$\Delta T$ (°C)</th>
+                                <th class="py-2 px-1.5 border-b border-slate-200">$\Delta U$ (J)</th>
+                                <th class="py-2 px-1.5 border-b border-slate-200">$J$ (J/cal)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dataTableBody" class="divide-y divide-slate-100 font-mono-num text-[11px]">
+                            <tr id="emptyTableRow">
+                                <td colspan="8" class="py-8 text-center text-slate-400 font-sans">
+                                    Nhấn <strong>"Thả tạ"</strong> để bắt đầu mô phỏng và ghi nhận số liệu thực nghiệm.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Educational Conclusion Prompt -->
+                <div class="mt-3 bg-indigo-50/70 border border-indigo-100 rounded-xl p-2.5 text-xs text-indigo-950 flex items-start gap-2">
+                    <i data-lucide="lightbulb" class="w-4 h-4 text-indigo-600 shrink-0 mt-0.5"></i>
+                    <div>
+                        <strong>Kết luận thực nghiệm:</strong> Trong hệ kín cách nhiệt, cơ năng mất đi của hai quả nặng chuyển hóa hoàn toàn thành nội năng làm tăng nhiệt độ chất lỏng ($A = Q$, tỉ số $A/Q = 1.000$ hay $J \approx 4.186\text{ J/cal}$).
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Theory Modal -->
+    <div id="theoryModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200 p-5 md:p-6">
+            <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-200">
+                <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                    <i data-lucide="book-open" class="w-5 h-5 text-blue-600"></i>
+                    Cơ sở Lý thuyết Thí nghiệm Joule (1845)
+                </h3>
+                <button id="closeTheoryBtn" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="space-y-4 text-sm text-slate-700 leading-relaxed">
+                <p>
+                    Thí nghiệm của <strong>James Prescott Joule</strong> đặt nền móng cho <em>Nguyên lý I Nhiệt động lực học</em> và <em>Định luật bảo toàn năng lượng</em>, chứng minh rằng nhiệt lượng không phải là một chất lỏng vô hình ("chất nhiệt") mà chính là một dạng năng lượng gắn liền với chuyển động hỗn loạn của các phân tử (nội năng).
+                </p>
+
+                <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-2">
+                    <h4 class="font-bold text-slate-900">1. Phương trình cân bằng năng lượng:</h4>
+                    <ul class="list-disc pl-5 space-y-1.5">
+                        <li>Hai quả nặng đối xứng mỗi quả khối lượng $m$ rơi từ độ cao $h$ trong $N$ lần thực hiện công cơ học:
+                            <div class="my-1 text-center font-semibold text-blue-800">$$A = N \cdot (2m) \cdot g \cdot h \quad (\text{J})$$</div>
+                        </li>
+                        <li>Các cánh khuấy quay tạo ma sát nhớt với chất lỏng (khối lượng $m_l$, nhiệt dung riêng $c$), làm tăng nội năng của chất lỏng:
+                            <div class="my-1 text-center font-semibold text-rose-800">$$\Delta U = Q = m_l \cdot c \cdot (T - T_0) = m_l \cdot c \cdot \Delta T \quad (\text{J})$$</div>
+                        </li>
+                        <li>Đương lượng cơ nhiệt $J$ biểu thị số Jun công cơ học cần thiết để tạo ra $1\text{ calo}$ nhiệt lượng ($1\text{ cal} = 4.186\text{ J}$):
+                            <div class="my-1 text-center font-semibold text-emerald-800">$$J = \frac{A}{Q_{\text{cal}}} \approx 4.186\text{ J/cal}$$</div>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="mt-5 pt-3 border-t border-slate-200 flex justify-end">
+                <button id="closeTheoryBtnBottom" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition">
+                    Quay lại phòng thí nghiệm 3D
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Initialize Lucide Icons
+        lucide.createIcons();
+
+        function typesetMath(el) {
+            if (window.MathJax && window.MathJax.typesetPromise) {
+                window.MathJax.typesetPromise(el ? [el] : undefined).catch(() => {});
+            }
+        }
+
+        // ==========================================
+        // 1. SIMULATION STATE & CONSTANTS
+        // ==========================================
+        const G = 9.8; // m/s^2
+        const JOULE_EQ = 4.186; // J/cal
+
+        const PART_DESCRIPTIONS = {
+            1: "<strong>(1) Hai quả nặng đối xứng:</strong> Mỗi quả có khối lượng $m$ (tổng khối lượng $M = 2m$), treo ở độ cao $h$ dọc theo hai cột trụ khắc vạch. Khi rơi chậm rãi và đều đặn, thế năng trọng trường của chúng giảm đi và sinh công cơ học làm quay hệ thống.",
+            2: "<strong>(2) Hệ thống dây treo & ròng rọc:</strong> Các sợi dây cáp quấn quanh trục chính (3) và vắt qua hai bánh xe ròng rọc lớn đối xứng giúp đổi hướng lực và truyền chuyển động quay mượt mà khi hai quả nặng đi xuống.",
+            3: "<strong>(3) Trục quấn dây & tay quay:</strong> Trục đứng trung tâm với các vòng dây quấn thu/nhả động theo độ cao $h$, truyền mô-men quay xuống trục cánh khuấy bên trong bình. Tay quay phía trên dùng để quấn dây nâng hai quả nặng lên sau mỗi lần thả.",
+            4: "<strong>(4) Bình nhiệt lượng kế đồng (Mặt cắt 3D):</strong> Vỏ bằng đồng cách nhiệt chứa chất lỏng. Bên trong có các <em>cánh khuấy động</em> gắn trục xoay đan xen các <em>tấm cánh cản cố định</em> gắn thành bình, biến cơ năng thành chuyển động hỗn loạn của các phân tử chất lỏng (tăng nội năng).",
+            5: "<strong>(5) Nhiệt kế thủy ngân 3D:</strong> Cắm xuyên qua nắp bình vào chất lỏng với bầu thủy ngân nhạy nhiệt, đo chính xác độ tăng nhiệt độ $\\Delta T$ (độ chia $0.01^\\circ\\text{C}$)."
+        };
+
+        const state = {
+            // User Parameters
+            mSingle: 10,         // Mass of ONE weight (kg), Total M = 2 * mSingle
+            hMax: 1.5,           // Drop height (m)
+            targetDrops: 5,      // Repeat drops N
+            liquidType: 'water',
+            c: 4186,             // J/(kg.K)
+            liquidBaseHex: 0x0ea5e9,
+            liquidWarmHex: 0xf97316,
+            mLiquid: 0.5,        // kg
+            t0: 20.00,           // Initial Temp (°C)
+            simSpeed: 1.0,
+            isIdeal: true,       // true = 100%, false = 88% (12% environmental heat loss)
+
+            // Dynamic Physics State
+            mode: 'IDLE',        // 'IDLE' | 'DROPPING' | 'REWINDING' | 'FINISHED'
+            isPaused: false,
+            currentH: 1.5,
+            completedDrops: 0,
+            batchDropsDone: 0,
+            batchTarget: 1,
+            paddleAngle: 0,
+            pulleyAngle: 0,
+            angularVel: 0,
+
+            // Cumulative Energies
+            totalWorkJ: 0,
+            totalHeatJ: 0,
+            totalLossJ: 0,
+            currentTemp: 20.00,
+
+            // UI Flags
+            viewMode: '2D',      // '2D' | '3D'
+            cutawayEnabled: true,
+            showLabels: true,
+            selectedPart: 1,
+            records: [],
+            particles2D: []
+        };
+
+        // Initialize 2D Thermal Particles inside Calorimeter
+        for (let i = 0; i < 75; i++) {
+            state.particles2D.push({
+                rx: (Math.random() - 0.5) * 1.84,
+                ry: 0.08 + Math.random() * 0.84,
+                vx: (Math.random() - 0.5) * 2.2,
+                vy: (Math.random() - 0.5) * 2.2
+            });
+        }
+
+        // ==========================================
+        // 2. THREE.JS 3D SCENE SETUP
+        // ==========================================
+        const viewport = document.getElementById('viewportContainer');
+        const twoDCanvas = document.getElementById('twoDCanvas');
+        const ctx2D = twoDCanvas.getContext('2d');
+        const canvas = document.getElementById('threeCanvas');
+
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0xeef2f6);
+        scene.fog = new THREE.FogExp2(0xeef2f6, 0.032);
+
+        const camera = new THREE.PerspectiveCamera(42, viewport.clientWidth / viewport.clientHeight, 0.1, 100);
+        camera.position.set(0, 3.6, 8.6);
+
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+        renderer.setSize(viewport.clientWidth, viewport.clientHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.08;
+
+        // OrbitControls
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.06;
+        controls.target.set(0, 2.1, 0);
+        controls.minDistance = 2.2;
+        controls.maxDistance = 16;
+        controls.maxPolarAngle = Math.PI * 0.49;
+
+        // Studio Lighting + Spotlight on Calorimeter
+        const hemiLight = new THREE.HemisphereLight(0xffffff, 0xcbd5e1, 0.85);
+        hemiLight.position.set(0, 12, 0);
+        scene.add(hemiLight);
+
+        const dirLight = new THREE.DirectionalLight(0xffffff, 1.05);
+        dirLight.position.set(5, 10, 6);
+        dirLight.castShadow = true;
+        dirLight.shadow.mapSize.width = 2048;
+        dirLight.shadow.mapSize.height = 2048;
+        dirLight.shadow.camera.near = 1;
+        dirLight.shadow.camera.far = 25;
+        const dShadow = 5.5;
+        dirLight.shadow.camera.left = -dShadow;
+        dirLight.shadow.camera.right = dShadow;
+        dirLight.shadow.camera.top = dShadow;
+        dirLight.shadow.camera.bottom = -dShadow;
+        dirLight.shadow.bias = -0.0005;
+        scene.add(dirLight);
+
+        const calSpotLight = new THREE.PointLight(0xffedd5, 0.9, 6);
+        calSpotLight.position.set(0.8, 2.5, 1.8);
+        scene.add(calSpotLight);
+
+        // ==========================================
+        // 3. THREE.JS 3D APPARATUS CONSTRUCTION
+        // ==========================================
+        const standX = 2.65;
+        const pulleyY = 3.35;
+        const pulleyR = 0.52;
+        const weightX = standX + pulleyR;
+        const weightTopY = 2.55;
+        const weightBottomY = 0.95;
+        const drumY = 2.95;
+        const drumRadius = 0.16;
+
+        const calBaseY = 0.65;
+        const calHeight = 1.45;
+        const calRadius = 0.78;
+        const wallStartY = calBaseY + 0.12;
+        const liquidHeight = calHeight - 0.28;
+
+        const thermX = 0.42;
+        const thermZ = 0.18;
+        const thermLen = 1.35;
+
+        const woodMat = new THREE.MeshStandardMaterial({ color: 0x854d0e, roughness: 0.75, metalness: 0.05 });
+        const darkWoodMat = new THREE.MeshStandardMaterial({ color: 0x5c3309, roughness: 0.85, metalness: 0.05 });
+        const steelMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.35, metalness: 0.8 });
+        const darkMetalMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4, metalness: 0.85 });
+        const copperMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.28, metalness: 0.85 });
+        const brassPaddleMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.3, metalness: 0.8 });
+        const ropeMat = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.9, metalness: 0.0 });
+        const glassMat = new THREE.MeshPhysicalMaterial({
+            color: 0xffffff,
+            transparent: true,
+            opacity: 0.35,
+            roughness: 0.08,
+            metalness: 0.0,
+            transmission: 0.6,
+            ior: 1.5
+        });
+        const liquidMat = new THREE.MeshStandardMaterial({
+            color: state.liquidBaseHex,
+            transparent: true,
+            opacity: 0.35,
+            roughness: 0.15,
+            metalness: 0.05,
+            depthWrite: false
+        });
+        const molMat = new THREE.MeshBasicMaterial({
+            color: state.liquidBaseHex
+        });
+
+        // Laboratory Floor & Table
+        const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(24, 24), new THREE.MeshStandardMaterial({ color: 0xdbeafe, roughness: 0.9 }));
+        floorMesh.rotation.x = -Math.PI / 2;
+        floorMesh.receiveShadow = true;
+        scene.add(floorMesh);
+
+        const tableTopMesh = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.14, 1.8), woodMat);
+        tableTopMesh.position.set(0, calBaseY - 0.07, 0);
+        tableTopMesh.castShadow = true;
+        tableTopMesh.receiveShadow = true;
+        scene.add(tableTopMesh);
+
+        [[-1.1, -0.7], [1.1, -0.7], [-1.1, 0.7], [1.1, 0.7]].forEach(([lx, lz]) => {
+            const leg = new THREE.Mesh(new THREE.BoxGeometry(0.14, calBaseY - 0.14, 0.14), darkWoodMat);
+            leg.position.set(lx, (calBaseY - 0.14) / 2, lz);
+            leg.castShadow = true;
+            leg.receiveShadow = true;
+            scene.add(leg);
+        });
+
+        function createSideRig(side) {
+            const group = new THREE.Group();
+            const sx = side * standX;
+            const wx = side * weightX;
+
+            const base = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.12, 0.55), darkMetalMat);
+            base.position.set(sx, 0.06, 0);
+            base.castShadow = true;
+            base.receiveShadow = true;
+            group.add(base);
+
+            const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, pulleyY, 20), steelMat);
+            post.position.set(sx, pulleyY / 2, 0);
+            post.castShadow = true;
+            group.add(post);
+
+            const pulleyWheel = new THREE.Group();
+            pulleyWheel.position.set(sx, pulleyY, 0);
+
+            const rim = new THREE.Mesh(new THREE.TorusGeometry(pulleyR, 0.045, 16, 36), steelMat);
+            rim.castShadow = true;
+            pulleyWheel.add(rim);
+
+            for (let i = 0; i < 6; i++) {
+                const spoke = new THREE.Mesh(new THREE.BoxGeometry(pulleyR * 1.9, 0.03, 0.03), darkMetalMat);
+                spoke.rotation.z = (i * Math.PI) / 3;
+                pulleyWheel.add(spoke);
+            }
+
+            const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.12, 16), darkMetalMat);
+            hub.rotation.x = Math.PI / 2;
+            pulleyWheel.add(hub);
+
+            group.add(pulleyWheel);
+
+            const weightAssembly = new THREE.Group();
+            weightAssembly.position.set(wx, weightTopY, 0);
+
+            const weightBody = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.28, 28), darkMetalMat);
+            weightBody.castShadow = true;
+            weightBody.receiveShadow = true;
+            weightAssembly.add(weightBody);
+
+            const weightBand = new THREE.Mesh(new THREE.CylinderGeometry(0.245, 0.245, 0.06, 28), steelMat);
+            weightAssembly.add(weightBand);
+
+            const extraDisc1 = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.08, 24), steelMat);
+            extraDisc1.position.y = 0.18;
+            extraDisc1.castShadow = true;
+            weightAssembly.add(extraDisc1);
+
+            const extraDisc2 = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.08, 24), steelMat);
+            extraDisc2.position.y = -0.18;
+            extraDisc2.castShadow = true;
+            weightAssembly.add(extraDisc2);
+
+            group.add(weightAssembly);
+
+            const vertRope = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1, 10), ropeMat);
+            vertRope.position.set(wx, pulleyY - 0.5, 0);
+            group.add(vertRope);
+
+            const horizRope = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, standX - drumRadius, 10), ropeMat);
+            horizRope.rotation.z = Math.PI / 2;
+            horizRope.position.set(side * (drumRadius + (standX - drumRadius) / 2), pulleyY + pulleyR - 0.02, 0);
+            group.add(horizRope);
+
+            scene.add(group);
+            return { group, pulleyWheel, weightAssembly, vertRope, extraDisc1, extraDisc2 };
+        }
+
+        const leftRig = createSideRig(-1);
+        const rightRig = createSideRig(1);
+
+        function updateWeightDiscsVisual() {
+            const showExtra1 = state.mSingle >= 8;
+            const showExtra2 = state.mSingle >= 15;
+            [leftRig, rightRig].forEach(rig => {
+                rig.extraDisc1.visible = showExtra1;
+                rig.extraDisc2.visible = showExtra2;
+            });
+        }
+
+        // Central Spindle, Drum Coils, Crank & Internal Paddles
+        const spindleGroup = new THREE.Group();
+        const shaftHeight = (drumY + 0.65) - (wallStartY + 0.08);
+        const mainShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, shaftHeight, 20), steelMat);
+        mainShaft.position.set(0, wallStartY + 0.08 + shaftHeight / 2, 0);
+        mainShaft.castShadow = true;
+        spindleGroup.add(mainShaft);
+
+        const drumMesh = new THREE.Mesh(new THREE.CylinderGeometry(drumRadius, drumRadius, 0.72, 24), steelMat);
+        drumMesh.position.set(0, drumY, 0);
+        drumMesh.castShadow = true;
+        spindleGroup.add(drumMesh);
+
+        const maxCoils = 16;
+        const coilMeshes = [];
+        for (let i = 0; i < maxCoils; i++) {
+            const coil = new THREE.Mesh(new THREE.TorusGeometry(drumRadius + 0.012, 0.012, 10, 28), ropeMat);
+            coil.rotation.x = Math.PI / 2;
+            coil.position.set(0, drumY - 0.28 + i * 0.036, 0);
+            spindleGroup.add(coil);
+            coilMeshes.push(coil);
+        }
+
+        const crankY = drumY + 0.62;
+        const crankArm = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.04, 0.05), darkMetalMat);
+        crankArm.position.set(0.14, crankY, 0);
+        spindleGroup.add(crankArm);
+
+        const crankHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.16, 16), copperMat);
+        crankHandle.position.set(0.28, crankY + 0.08, 0);
+        spindleGroup.add(crankHandle);
+
+        [wallStartY + 0.32, wallStartY + 0.64, wallStartY + 0.96].forEach(py => {
+            const blade = new THREE.Mesh(new THREE.BoxGeometry(calRadius * 1.18, 0.06, 0.04), brassPaddleMat);
+            blade.position.set(0, py, 0);
+            spindleGroup.add(blade);
+        });
+
+        scene.add(spindleGroup);
+
+        // Calorimeter Vessel (Cutaway + Full Shell Toggle)
+        const calGroup = new THREE.Group();
+        calGroup.position.set(0, calBaseY, 0);
+
+        const calBottom = new THREE.Mesh(new THREE.CylinderGeometry(calRadius, calRadius + 0.03, 0.12, 36), copperMat);
+        calBottom.position.y = 0.06;
+        calBottom.castShadow = true;
+        calBottom.receiveShadow = true;
+        calGroup.add(calBottom);
+
+        const calLid = new THREE.Mesh(new THREE.CylinderGeometry(calRadius + 0.03, calRadius + 0.03, 0.08, 36), steelMat);
+        calLid.position.y = calHeight;
+        calLid.castShadow = true;
+        calGroup.add(calLid);
+
+        const arcSpan = Math.PI * 1.45;
+        const arcStart = Math.PI * 0.35;
+        const outerWallCutaway = new THREE.Mesh(
+            new THREE.CylinderGeometry(calRadius, calRadius, calHeight - 0.12, 40, 1, true, arcStart, arcSpan),
+            copperMat
+        );
+        outerWallCutaway.material.side = THREE.DoubleSide;
+        outerWallCutaway.position.y = calHeight / 2 + 0.04;
+        outerWallCutaway.castShadow = true;
+        calGroup.add(outerWallCutaway);
+
+        const innerWallCutaway = new THREE.Mesh(
+            new THREE.CylinderGeometry(calRadius - 0.03, calRadius - 0.03, calHeight - 0.14, 40, 1, true, arcStart, arcSpan),
+            darkMetalMat
+        );
+        innerWallCutaway.material.side = THREE.DoubleSide;
+        innerWallCutaway.position.y = calHeight / 2 + 0.04;
+        calGroup.add(innerWallCutaway);
+
+        const capGeo = new THREE.BoxGeometry(0.03, calHeight - 0.12, 0.03);
+        const cap1 = new THREE.Mesh(capGeo, brassPaddleMat);
+        cap1.position.set(Math.cos(arcStart) * calRadius, calHeight / 2 + 0.04, Math.sin(arcStart) * calRadius);
+        calGroup.add(cap1);
+
+        const cap2 = new THREE.Mesh(capGeo, brassPaddleMat);
+        cap2.position.set(Math.cos(arcStart + arcSpan) * calRadius, calHeight / 2 + 0.04, Math.sin(arcStart + arcSpan) * calRadius);
+        calGroup.add(cap2);
+
+        const outerWallFull = new THREE.Mesh(
+            new THREE.CylinderGeometry(calRadius, calRadius, calHeight - 0.12, 40, 1, false),
+            copperMat
+        );
+        outerWallFull.position.y = calHeight / 2 + 0.04;
+        outerWallFull.castShadow = true;
+        outerWallFull.visible = false;
+        calGroup.add(outerWallFull);
+
+        [0.45, 0.78, 1.08].forEach((by, idx) => {
+            const angle = (idx % 2 === 0 ? 1 : -1) * 0.9;
+            const baffle = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.045, 0.05), darkWoodMat);
+            baffle.position.set(Math.cos(angle) * (calRadius - 0.15), by, Math.sin(angle) * (calRadius - 0.15));
+            baffle.rotation.y = -angle;
+            calGroup.add(baffle);
+        });
+
+        const liquidMesh = new THREE.Mesh(
+            new THREE.CylinderGeometry(calRadius - 0.05, calRadius - 0.05, liquidHeight, 32),
+            liquidMat
+        );
+        liquidMesh.position.y = 0.12 + liquidHeight / 2;
+        calGroup.add(liquidMesh);
+
+        scene.add(calGroup);
+
+        // Instanced 3D Fluid Molecules (Brownian Motion)
+        const moleculeCount = 240;
+        const molGeo = new THREE.SphereGeometry(0.026, 10, 10);
+        const moleculesInstanced = new THREE.InstancedMesh(molGeo, molMat, moleculeCount);
+        moleculesInstanced.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+        scene.add(moleculesInstanced);
+
+        const initDummyMatrix = new THREE.Matrix4();
+        const moleculeData = [];
+        for (let i = 0; i < moleculeCount; i++) {
+            const r = Math.random() * (calRadius - 0.18);
+            const theta = Math.random() * Math.PI * 2;
+            const y = wallStartY + 0.08 + Math.random() * (liquidHeight - 0.14);
+            const mx = Math.cos(theta) * r;
+            const mz = Math.sin(theta) * r;
+            moleculeData.push({
+                x: mx,
+                y,
+                z: mz,
+                vx: (Math.random() - 0.5) * 2.4,
+                vy: (Math.random() - 0.5) * 2.4,
+                vz: (Math.random() - 0.5) * 2.4
+            });
+            initDummyMatrix.makeTranslation(mx, y, mz);
+            moleculesInstanced.setMatrixAt(i, initDummyMatrix);
+        }
+        moleculesInstanced.instanceMatrix.needsUpdate = true;
+
+        // 3D Mercury Thermometer (5)
+        const thermGroup = new THREE.Group();
+        const thermBaseY = calBaseY + calHeight - 0.25;
+        const thermTopY = thermBaseY + thermLen;
+        thermGroup.position.set(thermX, thermBaseY, thermZ);
+
+        const thermTube = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, thermLen, 16), glassMat);
+        thermTube.position.y = thermLen / 2;
+        thermGroup.add(thermTube);
+
+        const bulbMesh = new THREE.Mesh(new THREE.SphereGeometry(0.055, 16, 16), new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.2 }));
+        bulbMesh.position.y = -0.18;
+        thermGroup.add(bulbMesh);
+
+        const mercuryColumn = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.015, 0.015, 1, 12),
+            new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0x7f1d1d, emissiveIntensity: 0.3 })
+        );
+        mercuryColumn.position.y = -0.18;
+        thermGroup.add(mercuryColumn);
+
+        scene.add(thermGroup);
+
+        // ==========================================
+        // 4. CAMERA PRESETS, 2D/3D TABS & CALLOUTS
+        // ==========================================
+        const tabMode2D = document.getElementById('tabMode2D');
+        const tabMode3D = document.getElementById('tabMode3D');
+        const cameraPresetsBar = document.getElementById('cameraPresetsBar');
+        const twoDHintBadge = document.getElementById('twoDHintBadge');
+        const interactionHintText = document.getElementById('interactionHintText');
+
+        function switchViewMode(mode) {
+            state.viewMode = mode;
+            if (mode === '2D') {
+                tabMode2D.className = 'flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-white text-blue-700 shadow-sm transition';
+                tabMode2D.setAttribute('aria-selected', 'true');
+                tabMode3D.className = 'flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition';
+                tabMode3D.setAttribute('aria-selected', 'false');
+
+                twoDCanvas.classList.remove('view-hidden');
+                canvas.classList.add('view-hidden');
+                document.getElementById('calloutLayer').classList.add('hidden');
+                cameraPresetsBar.classList.add('hidden');
+                cameraPresetsBar.classList.remove('flex');
+                twoDHintBadge.classList.remove('hidden');
+                interactionHintText.textContent = 'Rê chuột hoặc nhấp vào số (1)–(5) trên sơ đồ';
+                resizeAllCanvases();
+            } else {
+                tabMode3D.className = 'flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-white text-blue-700 shadow-sm transition';
+                tabMode3D.setAttribute('aria-selected', 'true');
+                tabMode2D.className = 'flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition';
+                tabMode2D.setAttribute('aria-selected', 'false');
+
+                twoDCanvas.classList.add('view-hidden');
+                canvas.classList.remove('view-hidden');
+                document.getElementById('twoDTooltip').classList.add('hidden');
+                cameraPresetsBar.classList.remove('hidden');
+                cameraPresetsBar.classList.add('flex');
+                twoDHintBadge.classList.add('hidden');
+                interactionHintText.textContent = 'Kéo chuột trái: Xoay • Cuộn: Thu phóng • Chuột phải: Di chuyển';
+                resizeAllCanvases();
+                update3DCallouts();
+                renderer.render(scene, camera);
+            }
+        }
+
+        tabMode2D.addEventListener('click', () => switchViewMode('2D'));
+        tabMode3D.addEventListener('click', () => switchViewMode('3D'));
+
+        const CAMERA_PRESETS = {
+            overview:    { pos: new THREE.Vector3(0, 3.5, 8.6),   target: new THREE.Vector3(0, 2.05, 0) },
+            calorimeter: { pos: new THREE.Vector3(1.55, 1.35, 2.35), target: new THREE.Vector3(0, 0.78, 0) },
+            thermometer: { pos: new THREE.Vector3(1.25, 2.15, 1.55), target: new THREE.Vector3(0.42, 1.85, 0.18) },
+            weights:     { pos: new THREE.Vector3(3.9, 2.75, 4.4),  target: new THREE.Vector3(2.2, 2.1, 0) }
+        };
+
+        let cameraAnim = null;
+
+        document.querySelectorAll('.cam-preset-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.cam-preset-btn').forEach(b => {
+                    b.classList.remove('bg-blue-600', 'text-white');
+                    b.classList.add('text-slate-200', 'hover:bg-slate-700');
+                });
+                btn.classList.remove('text-slate-200', 'hover:bg-slate-700');
+                btn.classList.add('bg-blue-600', 'text-white');
+
+                const preset = CAMERA_PRESETS[btn.dataset.cam];
+                if (preset) {
+                    cameraAnim = {
+                        startPos: camera.position.clone(),
+                        endPos: preset.pos.clone(),
+                        startTarget: controls.target.clone(),
+                        endTarget: preset.target.clone(),
+                        progress: 0
+                    };
+                }
+            });
+        });
+
+        // 3D Anchor Points for Badges (1) - (5)
+        const badgeAnchors = {
+            1: new THREE.Vector3(-weightX, weightTopY - 0.15, 0),
+            2: new THREE.Vector3(-standX, pulleyY + pulleyR + 0.18, 0),
+            3: new THREE.Vector3(0, drumY + 0.15, 0.22),
+            4: new THREE.Vector3(-calRadius - 0.15, calBaseY + 0.65, 0.25),
+            5: new THREE.Vector3(thermX + 0.16, thermTopY - 0.25, thermZ)
+        };
+
+        function update3DCallouts() {
+            const layer = document.getElementById('calloutLayer');
+            if (state.viewMode !== '3D' || !state.showLabels) {
+                layer.classList.add('hidden');
+                return;
+            }
+            layer.classList.remove('hidden');
+
+            // Update dynamic anchor 1 to follow left weight
+            badgeAnchors[1].y = leftRig.weightAssembly.position.y - 0.15;
+
+            const w = viewport.clientWidth;
+            const h = viewport.clientHeight;
+
+            for (let id = 1; id <= 5; id++) {
+                const badgeEl = document.getElementById(`badge-${id}`);
+                const vec = badgeAnchors[id].clone().project(camera);
+
+                if (vec.z > 1) {
+                    badgeEl.style.display = 'none';
+                } else {
+                    badgeEl.style.display = 'flex';
+                    const x = (vec.x * 0.5 + 0.5) * w;
+                    const y = (-(vec.y * 0.5) + 0.5) * h;
+                    badgeEl.style.left = `${x}px`;
+                    badgeEl.style.top = `${y}px`;
+                }
+            }
+        }
+
+        // Select Part Handler (both 3D badges and bottom buttons)
+        function selectPart(partId) {
+            state.selectedPart = partId;
+            document.querySelectorAll('.part-btn').forEach(b => {
+                const isSel = parseInt(b.dataset.part, 10) === partId;
+                b.className = isSel
+                    ? 'part-btn active px-2 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white shadow-sm transition text-center'
+                    : 'part-btn px-2 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-blue-50 text-slate-700 border border-slate-200 transition text-center';
+            });
+            document.querySelectorAll('.callout-3d').forEach(b => {
+                b.classList.toggle('active', parseInt(b.dataset.part, 10) === partId);
+            });
+            const descEl = document.getElementById('partDescription');
+            descEl.innerHTML = PART_DESCRIPTIONS[partId];
+            typesetMath(descEl);
+        }
+
+        document.querySelectorAll('.part-btn, .callout-3d').forEach(el => {
+            el.addEventListener('click', () => selectPart(parseInt(el.dataset.part, 10)));
+        });
+
+        // ==========================================
+        // 5. UI CONTROLS & PARAMETER SYNC
+        // ==========================================
+        const sliderSingleMass = document.getElementById('sliderSingleMass');
+        const sliderHeight = document.getElementById('sliderHeight');
+        const sliderDrops = document.getElementById('sliderDrops');
+        const selectLiquid = document.getElementById('selectLiquid');
+        const sliderLiquidMass = document.getElementById('sliderLiquidMass');
+        const sliderInitTemp = document.getElementById('sliderInitTemp');
+        const sliderSpeed = document.getElementById('sliderSpeed');
+
+        const btnDropBatch = document.getElementById('btnDropBatch');
+        const btnDropOnceMore = document.getElementById('btnDropOnceMore');
+        const btnPauseResume = document.getElementById('btnPauseResume');
+        const btnReset = document.getElementById('btnReset');
+
+        function syncParameters(resetExp = true) {
+            state.mSingle = parseFloat(sliderSingleMass.value);
+            state.hMax = parseFloat(sliderHeight.value);
+            state.targetDrops = parseInt(sliderDrops.value, 10);
+            state.mLiquid = parseFloat(sliderLiquidMass.value);
+            state.t0 = parseFloat(sliderInitTemp.value);
+            state.simSpeed = parseFloat(sliderSpeed.value);
+
+            const opt = selectLiquid.options[selectLiquid.selectedIndex];
+            state.c = parseFloat(opt.dataset.c);
+            state.liquidBaseHex = parseInt(opt.dataset.color.replace('#', '0x'), 16);
+            state.liquidWarmHex = parseInt(opt.dataset.warm.replace('#', '0x'), 16);
+
+            const totalM = state.mSingle * 2;
+            const massLabel = document.getElementById('dispSingleMassLabel');
+            massLabel.innerHTML = `${state.mSingle} kg (Tổng $M = ${totalM}$ kg)`;
+            typesetMath(massLabel);
+
+            document.getElementById('dispHeight').textContent = state.hMax.toFixed(2);
+            document.getElementById('dispDrops').textContent = state.targetDrops;
+            document.getElementById('btnBatchCountText').textContent = state.targetDrops;
+            document.getElementById('dispLiquidMass').textContent = state.mLiquid.toFixed(1);
+            document.getElementById('dispInitTemp').textContent = state.t0.toFixed(2);
+            document.getElementById('dispSpeed').textContent = state.simSpeed.toFixed(1);
+
+            updateWeightDiscsVisual();
+
+            if (resetExp) {
+                resetSimulation();
+            }
+        }
+
+        function resetSimulation() {
+            state.mode = 'IDLE';
+            state.isPaused = false;
+            state.currentH = state.hMax;
+            state.completedDrops = 0;
+            state.batchDropsDone = 0;
+            state.angularVel = 0;
+            state.totalWorkJ = 0;
+            state.totalHeatJ = 0;
+            state.totalLossJ = 0;
+            state.currentTemp = state.t0;
+            updateControlsUI();
+            updateStatsAnd3D();
+        }
+
+        function updateControlsUI() {
+            const isBusy = (state.mode === 'DROPPING' || state.mode === 'REWINDING');
+            sliderSingleMass.disabled = isBusy;
+            sliderHeight.disabled = isBusy;
+            sliderDrops.disabled = isBusy;
+            selectLiquid.disabled = isBusy;
+            sliderLiquidMass.disabled = isBusy;
+            sliderInitTemp.disabled = isBusy;
+
+            btnDropBatch.disabled = isBusy;
+            btnDropOnceMore.disabled = isBusy;
+            btnPauseResume.disabled = !isBusy;
+
+            const iconPR = document.getElementById('iconPauseResume');
+            const textPR = document.getElementById('textPauseResume');
+            if (state.isPaused) {
+                textPR.textContent = 'Tiếp tục';
+                iconPR.setAttribute('data-lucide', 'play');
+            } else {
+                textPR.textContent = 'Tạm dừng';
+                iconPR.setAttribute('data-lucide', 'pause');
+            }
+            lucide.createIcons();
+
+            const dot = document.getElementById('statusDot');
+            const stText = document.getElementById('statusText');
+
+            if (state.isPaused) {
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-500';
+                stText.textContent = 'Đang tạm dừng mô phỏng';
+            } else if (state.mode === 'IDLE') {
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
+                stText.textContent = 'Sẵn sàng thả vật nặng';
+            } else if (state.mode === 'DROPPING') {
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-500 animate-ping';
+                stText.textContent = `Đang thả lần ${state.batchDropsDone + 1}/${state.batchTarget} (Chuyển hóa cơ năng → nội năng)`;
+            } else if (state.mode === 'REWINDING') {
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-blue-500 animate-pulse';
+                stText.textContent = 'Đang quay tay quay (3) nâng hai quả nặng lên...';
+            } else if (state.mode === 'FINISHED') {
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-indigo-500';
+                stText.textContent = 'Hoàn tất lượt thả! Số liệu đã được ghi vào bảng.';
+            }
+        }
+
+        // Parameter Listeners
+        [sliderSingleMass, sliderHeight, sliderDrops, selectLiquid, sliderLiquidMass, sliderInitTemp].forEach(el => {
+            el.addEventListener('input', () => syncParameters(true));
+        });
+        sliderSpeed.addEventListener('input', () => {
+            state.simSpeed = parseFloat(sliderSpeed.value);
+            document.getElementById('dispSpeed').textContent = state.simSpeed.toFixed(1);
+        });
+
+        // Ideal vs Real Mode Buttons
+        const modeIdealBtn = document.getElementById('modeIdealBtn');
+        const modeRealBtn = document.getElementById('modeRealBtn');
+        const lossBarContainer = document.getElementById('lossBarContainer');
+
+        modeIdealBtn.addEventListener('click', () => {
+            if (state.mode === 'DROPPING' || state.mode === 'REWINDING') return;
+            state.isIdeal = true;
+            modeIdealBtn.className = 'px-2.5 py-2 rounded-xl text-xs font-semibold border-2 border-blue-600 bg-blue-50 text-blue-800 transition text-left';
+            modeRealBtn.className = 'px-2.5 py-2 rounded-xl text-xs font-semibold border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 transition text-left';
+            lossBarContainer.classList.add('hidden');
+            resetSimulation();
+        });
+
+        modeRealBtn.addEventListener('click', () => {
+            if (state.mode === 'DROPPING' || state.mode === 'REWINDING') return;
+            state.isIdeal = false;
+            modeRealBtn.className = 'px-2.5 py-2 rounded-xl text-xs font-semibold border-2 border-amber-600 bg-amber-50 text-amber-900 transition text-left';
+            modeIdealBtn.className = 'px-2.5 py-2 rounded-xl text-xs font-semibold border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 transition text-left';
+            lossBarContainer.classList.remove('hidden');
+            resetSimulation();
+        });
+
+        // Action Buttons
+        function startDropSequence(count, forceRewindFirst = false) {
+            if (state.mode === 'DROPPING' || state.mode === 'REWINDING') return;
+            state.isPaused = false;
+            state.batchDropsDone = 0;
+            state.batchTarget = count;
+
+            if (forceRewindFirst || state.currentH < state.hMax - 0.01) {
+                state.mode = 'REWINDING';
+                state.autoDropAfterRewind = true;
+            } else {
+                state.mode = 'DROPPING';
+                state.autoDropAfterRewind = false;
+            }
+            updateControlsUI();
+        }
+
+        btnDropBatch.addEventListener('click', () => startDropSequence(state.targetDrops, false));
+        btnDropOnceMore.addEventListener('click', () => startDropSequence(1, true));
+
+        btnPauseResume.addEventListener('click', () => {
+            if (state.mode !== 'DROPPING' && state.mode !== 'REWINDING') return;
+            state.isPaused = !state.isPaused;
+            updateControlsUI();
+        });
+
+        btnReset.addEventListener('click', resetSimulation);
+
+        // Cutaway Toggle
+        document.getElementById('btnToggleCutaway').addEventListener('click', () => {
+            state.cutawayEnabled = !state.cutawayEnabled;
+            document.getElementById('cutawayStatusText').textContent = state.cutawayEnabled ? 'BẬT' : 'TẮT';
+            outerWallCutaway.visible = state.cutawayEnabled;
+            innerWallCutaway.visible = state.cutawayEnabled;
+            cap1.visible = state.cutawayEnabled;
+            cap2.visible = state.cutawayEnabled;
+            outerWallFull.visible = !state.cutawayEnabled;
+        });
+
+        // Labels Toggle
+        document.getElementById('btnToggleLabels').addEventListener('click', () => {
+            state.showLabels = !state.showLabels;
+            document.getElementById('labelStatusText').textContent = state.showLabels ? 'BẬT' : 'TẮT';
+        });
+
+        // Theory Modal
+        const theoryModal = document.getElementById('theoryModal');
+        document.getElementById('theoryModalBtn').addEventListener('click', () => {
+            theoryModal.classList.remove('hidden');
+            theoryModal.classList.add('flex');
+        });
+        [document.getElementById('closeTheoryBtn'), document.getElementById('closeTheoryBtnBottom')].forEach(b => {
+            b.addEventListener('click', () => {
+                theoryModal.classList.add('hidden');
+                theoryModal.classList.remove('flex');
+            });
+        });
+
+        // Data Logger Function
+        function appendDataRow() {
+            if (state.totalWorkJ <= 0.01) return;
+            const emptyRow = document.getElementById('emptyTableRow');
+            if (emptyRow) emptyRow.remove();
+
+            const deltaT = state.currentTemp - state.t0;
+            const qCal = state.totalHeatJ / JOULE_EQ;
+            const measuredJ = qCal > 0.0001 ? (state.totalWorkJ / qCal) : JOULE_EQ;
+            const modeLabel = state.isIdeal ? 'Lý tưởng' : 'Hao phí';
+
+            state.records.push({
+                drops: state.completedDrops,
+                mode: modeLabel,
+                m: state.mSingle,
+                h: state.hMax,
+                workA: state.totalWorkJ,
+                deltaT: deltaT,
+                heatU: state.totalHeatJ,
+                jouleJ: measuredJ
+            });
+
+            const tr = document.createElement('tr');
+            tr.className = 'hover:bg-blue-50/60 transition';
+            tr.innerHTML = `
+                <td class="py-2 px-1.5 font-bold text-slate-800">${state.completedDrops}</td>
+                <td class="py-2 px-1.5 font-sans text-[10px] ${state.isIdeal ? 'text-blue-600' : 'text-amber-600'} font-semibold">${modeLabel}</td>
+                <td class="py-2 px-1.5">${state.mSingle}</td>
+                <td class="py-2 px-1.5">${state.hMax.toFixed(1)}</td>
+                <td class="py-2 px-1.5 text-blue-700 font-semibold">${state.totalWorkJ.toFixed(1)}</td>
+                <td class="py-2 px-1.5 text-amber-700 font-semibold">+${deltaT.toFixed(3)}</td>
+                <td class="py-2 px-1.5 text-rose-700 font-semibold">${state.totalHeatJ.toFixed(1)}</td>
+                <td class="py-2 px-1.5 text-emerald-700 font-bold">${measuredJ.toFixed(3)}</td>
+            `;
+            document.getElementById('dataTableBody').prepend(tr);
+        }
+
+        document.getElementById('btnRecordManual').addEventListener('click', appendDataRow);
+        document.getElementById('btnClearData').addEventListener('click', () => {
+            state.records = [];
+            document.getElementById('dataTableBody').innerHTML = `
+                <tr id="emptyTableRow">
+                    <td colspan="8" class="py-8 text-center text-slate-400 font-sans">
+                        Nhấn <strong>"Thả tạ"</strong> để bắt đầu mô phỏng và ghi nhận số liệu thực nghiệm.
+                    </td>
+                </tr>
+            `;
+        });
+
+        document.getElementById('btnExportCSV').addEventListener('click', () => {
+            if (state.records.length === 0) return;
+            const headers = ['So_lan_tha', 'Che_do', 'Khoi_luong_1_ta_kg', 'Do_cao_m', 'Cong_A_J', 'Do_tang_nhiet_do_C', 'Do_tang_noi_nang_J', 'Duong_luong_co_nhiet_J_per_cal'];
+            const rows = state.records.map(r => [
+                r.drops, r.mode, r.m, r.h.toFixed(2), r.workA.toFixed(2), r.deltaT.toFixed(4), r.heatU.toFixed(2), r.jouleJ.toFixed(4)
+            ].join(','));
+            const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'ket_qua_thi_nghiem_joule.csv';
+            a.click();
+            URL.revokeObjectURL(url);
+        });
+
+        // ==========================================
+        // 6. PHYSICS ENGINE & 3D VISUAL SYNC
+        // ==========================================
+        const dummyMatrix = new THREE.Matrix4();
+        const dummyPos = new THREE.Vector3();
+        const tempColor = new THREE.Color();
+        const baseColorObj = new THREE.Color();
+        const warmColorObj = new THREE.Color();
+
+        function updatePhysics(dt) {
+            if (state.isPaused) return;
+
+            const efficiency = state.isIdeal ? 1.0 : 0.88;
+            const totalM = state.mSingle * 2;
+            const steadyDropSpeed = 0.48 * state.simSpeed; // m/s
+
+            if (state.mode === 'DROPPING') {
+                const dh = Math.min(steadyDropSpeed * dt, state.currentH);
+                state.currentH -= dh;
+
+                const dTheta = dh / drumRadius;
+                state.paddleAngle += dTheta * 0.45;
+                state.pulleyAngle += dTheta * 0.35;
+                state.angularVel = (steadyDropSpeed / drumRadius) * 0.45;
+
+                // Work done by gravity: dA = 2 * m * g * dh
+                const dWork = totalM * G * dh;
+                const dHeat = dWork * efficiency;
+                const dLoss = dWork * (1 - efficiency);
+
+                state.totalWorkJ += dWork;
+                state.totalHeatJ += dHeat;
+                state.totalLossJ += dLoss;
+
+                state.currentTemp = state.t0 + state.totalHeatJ / (state.mLiquid * state.c);
+
+                if (state.currentH <= 0.0001) {
+                    state.currentH = 0;
+                    state.completedDrops++;
+                    state.batchDropsDone++;
+
+                    if (state.batchDropsDone < state.batchTarget) {
+                        state.mode = 'REWINDING';
+                        state.autoDropAfterRewind = true;
+                        updateControlsUI();
+                    } else {
+                        state.mode = 'FINISHED';
+                        state.angularVel = 0;
+                        updateControlsUI();
+                        appendDataRow(); // Automatically log data at end of run!
+                    }
+                }
+            } else if (state.mode === 'REWINDING') {
+                const rewindSpeed = 1.65 * state.simSpeed;
+                const dh = rewindSpeed * dt;
+                state.currentH = Math.min(state.hMax, state.currentH + dh);
+                state.pulleyAngle -= (dh / drumRadius) * 0.35;
+                state.paddleAngle -= (dh / drumRadius) * 0.45; // Crank turns back to wind rope
+                state.angularVel = 0;
+
+                if (state.currentH >= state.hMax - 0.0001) {
+                    state.currentH = state.hMax;
+                    if (state.autoDropAfterRewind) {
+                        state.mode = 'DROPPING';
+                    } else {
+                        state.mode = 'IDLE';
+                    }
+                    updateControlsUI();
+                }
+            } else {
+                state.angularVel *= 0.92;
+            }
+
+            // Update Brownian Motion of 3D Molecules inside Calorimeter
+            const deltaT = state.currentTemp - state.t0;
+            const thermalSpeed = 0.35 + Math.min(deltaT * 2.4, 5.0);
+            const swirlRate = state.angularVel * 0.35;
+
+            // Update 2D Thermal Particles
+            for (let p of state.particles2D) {
+                p.rx += (p.vx * thermalSpeed * 0.25 + swirlRate * 0.18) * dt;
+                p.ry += (p.vy * thermalSpeed * 0.25) * dt;
+                if (p.rx > 0.92) { p.rx = 0.92; p.vx *= -1; }
+                if (p.rx < -0.92) { p.rx = -0.92; p.vx *= -1; }
+                if (p.ry > 0.92) { p.ry = 0.92; p.vy *= -1; }
+                if (p.ry < 0.08) { p.ry = 0.08; p.vy *= -1; }
+            }
+
+            const minY = wallStartY + 0.08;
+            const maxY = wallStartY + liquidHeight - 0.06;
+            const maxR = calRadius - 0.14;
+
+            for (let i = 0; i < moleculeCount; i++) {
+                const m = moleculeData[i];
+
+                // Swirl around central shaft when paddles rotate
+                if (swirlRate > 0.01) {
+                    const cosA = Math.cos(swirlRate * dt);
+                    const sinA = Math.sin(swirlRate * dt);
+                    const nx = m.x * cosA - m.z * sinA;
+                    const nz = m.x * sinA + m.z * cosA;
+                    m.x = nx;
+                    m.z = nz;
+                }
+
+                // Random thermal agitation
+                m.x += m.vx * thermalSpeed * 0.25 * dt;
+                m.y += m.vy * thermalSpeed * 0.25 * dt;
+                m.z += m.vz * thermalSpeed * 0.25 * dt;
+
+                // Boundary reflection inside cylinder
+                if (m.y > maxY) { m.y = maxY; m.vy *= -1; }
+                if (m.y < minY) { m.y = minY; m.vy *= -1; }
+
+                const rSq = m.x * m.x + m.z * m.z;
+                if (rSq > maxR * maxR) {
+                    const r = Math.sqrt(rSq);
+                    m.x = (m.x / r) * maxR;
+                    m.z = (m.z / r) * maxR;
+                    m.vx *= -1;
+                    m.vz *= -1;
+                }
+
+                dummyPos.set(m.x, m.y, m.z);
+                dummyMatrix.makeTranslation(dummyPos.x, dummyPos.y, dummyPos.z);
+                moleculesInstanced.setMatrixAt(i, dummyMatrix);
+            }
+            moleculesInstanced.instanceMatrix.needsUpdate = true;
+
+            updateStatsAnd3D();
+        }
+
+        function updateStatsAnd3D() {
+            const efficiency = state.isIdeal ? 1.0 : 0.88;
+            const totalM = state.mSingle * 2;
+            const wt0 = totalM * G * state.hMax;
+            const wtCurrent = totalM * G * state.currentH;
+            const wdCurrent = (state.mode === 'DROPPING' && !state.isPaused) ? Math.min(wt0 * 0.018, wtCurrent) : 0;
+            const convertedCycle = Math.max(0, wt0 - wtCurrent - wdCurrent);
+            const duCycle = convertedCycle * efficiency;
+            const lossCycle = convertedCycle * (1 - efficiency);
+
+            // 1. Update 3D Rig Positions
+            const hFrac = state.hMax > 0 ? (state.currentH / state.hMax) : 1;
+            const currentWeightY = weightBottomY + hFrac * (weightTopY - weightBottomY);
+
+            [leftRig, rightRig].forEach((rig, idx) => {
+                const side = idx === 0 ? -1 : 1;
+                rig.weightAssembly.position.y = currentWeightY;
+                rig.pulleyWheel.rotation.z = -side * state.pulleyAngle;
+
+                const ropeLen = Math.max(0.05, pulleyY - currentWeightY);
+                rig.vertRope.scale.set(1, ropeLen, 1);
+                rig.vertRope.position.y = pulleyY - ropeLen / 2;
+            });
+
+            // Rotate Central Spindle, Crank & Paddles
+            spindleGroup.rotation.y = state.paddleAngle;
+
+            // Update Rope Coils count on Central Drum
+            const visibleCoils = Math.max(2, Math.round(hFrac * maxCoils));
+            for (let i = 0; i < maxCoils; i++) {
+                coilMeshes[i].visible = (i < visibleCoils);
+            }
+
+            // Update Liquid & Molecule Color based on Temperature Increase
+            const deltaT = state.currentTemp - state.t0;
+            const heatRatio = Math.min(deltaT / 2.5, 1.0); // Smooth color transition from blue to warm orange-red
+            baseColorObj.setHex(state.liquidBaseHex);
+            warmColorObj.setHex(state.liquidWarmHex);
+            tempColor.copy(baseColorObj).lerp(warmColorObj, heatRatio);
+
+            liquidMat.color.copy(tempColor);
+            molMat.color.copy(tempColor);
+
+            // Update 3D Thermometer Mercury Height
+            const minMercuryH = 0.72;
+            const maxMercuryH = thermLen - 0.12;
+            const extraH = Math.min((deltaT / 5.0) * (maxMercuryH - minMercuryH), maxMercuryH - minMercuryH);
+            mercuryColumn.scale.set(1, minMercuryH + extraH, 1);
+
+            // 2. Update HUD & Quantitative Stats
+            document.getElementById('completedDropsDisplay').textContent = state.completedDrops;
+            document.getElementById('currentHeightDisplay').textContent = `${state.currentH.toFixed(2)} m`;
+            document.getElementById('initWtDisplay').textContent = wt0.toFixed(1);
+
+            document.getElementById('hudTempValue').textContent = `${state.currentTemp.toFixed(2)} °C`;
+            document.getElementById('hudScaleMin').textContent = `${state.t0.toFixed(1)}°`;
+            document.getElementById('hudDeltaT').textContent = `+${deltaT.toFixed(2)}°`;
+            const mercBarPct = Math.min(100, 15 + (deltaT / 3.5) * 85);
+            document.getElementById('hudMercuryBar').style.width = `${mercBarPct}%`;
+
+            // Energy Bars
+            const wtPct = wt0 > 0 ? (wtCurrent / wt0) * 100 : 0;
+            const wdPct = wt0 > 0 ? (wdCurrent / wt0) * 100 : 0;
+            const duPct = wt0 > 0 ? (duCycle / wt0) * 100 : 0;
+            const lossPct = wt0 > 0 ? (lossCycle / wt0) * 100 : 0;
+
+            document.getElementById('valWt').textContent = wtCurrent.toFixed(1);
+            document.getElementById('pctWt').textContent = wtPct.toFixed(0);
+            document.getElementById('barWt').style.width = `${wtPct}%`;
+
+            document.getElementById('valWd').textContent = wdCurrent.toFixed(1);
+            document.getElementById('pctWd').textContent = wdPct.toFixed(0);
+            document.getElementById('barWd').style.width = `${wdPct}%`;
+
+            document.getElementById('valDeltaU').textContent = duCycle.toFixed(1);
+            document.getElementById('pctDeltaU').textContent = duPct.toFixed(0);
+            document.getElementById('barDeltaU').style.width = `${duPct}%`;
+
+            if (!state.isIdeal) {
+                document.getElementById('valLoss').textContent = lossCycle.toFixed(1);
+                document.getElementById('pctLoss').textContent = lossPct.toFixed(0);
+                document.getElementById('barLoss').style.width = `${lossPct}%`;
+            }
+
+            // Cumulative Equations
+            document.getElementById('calcWorkA').textContent = `${state.totalWorkJ.toFixed(2)} J`;
+            document.getElementById('calcHeatQ').textContent = `${state.totalHeatJ.toFixed(2)} J`;
+            document.getElementById('calcDeltaT').textContent = `+${deltaT.toFixed(3)} °C`;
+
+            const qCal = state.totalHeatJ / JOULE_EQ;
+            const measuredJ = qCal > 0.0001 ? (state.totalWorkJ / qCal) : JOULE_EQ;
+            document.getElementById('calcJouleEq').textContent = `${measuredJ.toFixed(3)} J/cal`;
+        }
+
+        // ==========================================
+        // 6B. HIGH-DPI 2D CANVAS SCHEMATIC RENDERER
+        // ==========================================
+        let hitboxes2D = [];
+
+        function draw2DScene() {
+            const w = viewport.clientWidth;
+            const h = viewport.clientHeight;
+            ctx2D.clearRect(0, 0, w, h);
+            hitboxes2D = [];
+
+            // Blueprint Grid Background
+            ctx2D.strokeStyle = '#e2e8f0';
+            ctx2D.lineWidth = 1;
+            const grid = 24;
+            for (let x = 0; x < w; x += grid) {
+                ctx2D.beginPath(); ctx2D.moveTo(x, 0); ctx2D.lineTo(x, h); ctx2D.stroke();
+            }
+            for (let y = 0; y < h; y += grid) {
+                ctx2D.beginPath(); ctx2D.moveTo(0, y); ctx2D.lineTo(w, y); ctx2D.stroke();
+            }
+
+            const cx = w * 0.48;
+            const floorY = h - 24;
+
+            // Floor Line
+            ctx2D.fillStyle = '#cbd5e1';
+            ctx2D.fillRect(20, floorY, w - 40, 6);
+
+            // Stands & Pulleys Geometry
+            const leftStandX = Math.max(70, cx - Math.min(235, w * 0.30));
+            const rightStandX = Math.min(w - 70, cx + Math.min(235, w * 0.30));
+            const pulleyY = 108;
+            const pulleyR = 35;
+
+            // 1. Left & Right Stands (2)
+            draw2DStand(leftStandX, pulleyY, floorY, true);
+            draw2DStand(rightStandX, pulleyY, floorY, false);
+
+            // 2. Wooden Lab Table & Calorimeter (4)
+            const tableTopY = floorY - 72;
+            const calW = 144;
+            const calH = 138;
+            const calTopY = tableTopY - calH;
+
+            ctx2D.fillStyle = '#92400e';
+            ctx2D.fillRect(cx - 96, tableTopY, 192, 12);
+            ctx2D.fillStyle = '#78350f';
+            ctx2D.fillRect(cx - 82, tableTopY + 12, 12, floorY - (tableTopY + 12));
+            ctx2D.fillRect(cx + 70, tableTopY + 12, 12, floorY - (tableTopY + 12));
+
+            // 3. Central Spindle, Drum & Crank (3)
+            const spindleTopY = 58;
+            const drumTopY = 82;
+            const drumBottomY = 152;
+
+            ctx2D.fillStyle = '#475569';
+            ctx2D.fillRect(cx - 4, spindleTopY, 8, calTopY - spindleTopY + 10);
+
+            // Drum
+            ctx2D.fillStyle = '#cbd5e1';
+            ctx2D.strokeStyle = '#334155';
+            ctx2D.lineWidth = 1.5;
+            ctx2D.beginPath();
+            ctx2D.roundRect(cx - 13, drumTopY, 26, drumBottomY - drumTopY, 4);
+            ctx2D.fill();
+            ctx2D.stroke();
+
+            // Dynamic Rope Coils on Drum
+            const hFrac = state.hMax > 0 ? (state.currentH / state.hMax) : 1;
+            const activeCoils = Math.max(2, Math.round(hFrac * 15));
+            ctx2D.strokeStyle = '#b45309';
+            ctx2D.lineWidth = 2;
+            for (let i = 0; i < activeCoils; i++) {
+                const wy = drumBottomY - 4 - i * 4.2;
+                ctx2D.beginPath();
+                ctx2D.moveTo(cx - 13, wy);
+                ctx2D.lineTo(cx + 13, wy - 2);
+                ctx2D.stroke();
+            }
+
+            // Top Hand Crank (3)
+            const crankOffset = Math.sin(state.paddleAngle) * 24;
+            ctx2D.strokeStyle = '#1e293b';
+            ctx2D.lineWidth = 3.5;
+            ctx2D.beginPath();
+            ctx2D.moveTo(cx, spindleTopY);
+            ctx2D.lineTo(cx + crankOffset, spindleTopY);
+            ctx2D.lineTo(cx + crankOffset, spindleTopY - 18);
+            ctx2D.stroke();
+            ctx2D.fillStyle = '#d97706';
+            ctx2D.beginPath();
+            ctx2D.arc(cx + crankOffset, spindleTopY - 20, 5, 0, Math.PI * 2);
+            ctx2D.fill();
+
+            // 4. Pulleys & Ropes (2)
+            draw2DPulley(leftStandX, pulleyY, pulleyR, -state.pulleyAngle);
+            draw2DPulley(rightStandX, pulleyY, pulleyR, state.pulleyAngle);
+
+            const maxDropPx = (floorY - 46) - (pulleyY + pulleyR + 28);
+            const dropFraction = 1 - hFrac;
+            const weightY = (pulleyY + pulleyR + 28) + dropFraction * maxDropPx;
+
+            const ropeAttachY = drumBottomY - activeCoils * 4.2;
+            ctx2D.strokeStyle = '#92400e';
+            ctx2D.lineWidth = 2;
+            ctx2D.beginPath();
+            ctx2D.moveTo(cx - 13, ropeAttachY);
+            ctx2D.lineTo(leftStandX, pulleyY - pulleyR);
+            ctx2D.moveTo(cx + 13, ropeAttachY);
+            ctx2D.lineTo(rightStandX, pulleyY - pulleyR);
+            ctx2D.moveTo(leftStandX - pulleyR, pulleyY);
+            ctx2D.lineTo(leftStandX - pulleyR, weightY);
+            ctx2D.moveTo(rightStandX + pulleyR, pulleyY);
+            ctx2D.lineTo(rightStandX + pulleyR, weightY);
+            ctx2D.stroke();
+
+            // 5. Symmetrical Weights (1) & Height Ruler
+            draw2DWeight(leftStandX - pulleyR, weightY, state.mSingle);
+            draw2DWeight(rightStandX + pulleyR, weightY, state.mSingle);
+            draw2DHeightRuler(leftStandX - pulleyR - 36, pulleyY + pulleyR + 28, floorY - 46, state.hMax, state.currentH);
+
+            // 6. Calorimeter Cutaway (4)
+            draw2DCalorimeter(cx, calTopY, calW, calH);
+
+            // 7. Thermometer (5)
+            const thermX = cx + 40;
+            const thermTopY = calTopY - 72;
+            const thermBottomY = calTopY + 58;
+            ctx2D.fillStyle = '#f8fafc';
+            ctx2D.strokeStyle = '#475569';
+            ctx2D.lineWidth = 1.5;
+            ctx2D.beginPath();
+            ctx2D.roundRect(thermX - 3.5, thermTopY, 7, thermBottomY - thermTopY, 3.5);
+            ctx2D.fill();
+            ctx2D.stroke();
+
+            ctx2D.fillStyle = '#ef4444';
+            ctx2D.beginPath();
+            ctx2D.arc(thermX, thermBottomY, 6, 0, Math.PI * 2);
+            ctx2D.fill();
+
+            const deltaT = state.currentTemp - state.t0;
+            const baseColH = 44;
+            const extraColH = Math.min(deltaT * 26, (thermBottomY - thermTopY) - baseColH - 10);
+            ctx2D.fillRect(thermX - 1.5, thermBottomY - baseColH - extraColH, 3, baseColH + extraColH);
+
+            // Register Interactive Hitboxes for Parts (1) - (5)
+            hitboxes2D.push({ part: 1, x: leftStandX - pulleyR - 35, y: weightY - 12, w: 70, h: 48 });
+            hitboxes2D.push({ part: 1, x: rightStandX + pulleyR - 35, y: weightY - 12, w: 70, h: 48 });
+            hitboxes2D.push({ part: 2, x: leftStandX - pulleyR, y: pulleyY - pulleyR, w: pulleyR * 2, h: pulleyR * 2 });
+            hitboxes2D.push({ part: 2, x: rightStandX - pulleyR, y: pulleyY - pulleyR, w: pulleyR * 2, h: pulleyR * 2 });
+            hitboxes2D.push({ part: 3, x: cx - 22, y: spindleTopY - 26, w: 44, h: drumBottomY - spindleTopY + 30 });
+            hitboxes2D.push({ part: 4, x: cx - calW / 2, y: calTopY, w: calW, h: calH });
+            hitboxes2D.push({ part: 5, x: thermX - 10, y: thermTopY, w: 20, h: thermBottomY - thermTopY + 10 });
+
+            // 8. Draw Callout Badges (1) - (5)
+            if (state.showLabels) {
+                draw2DBadge(leftStandX - pulleyR - 22, weightY - 22, 1);
+                draw2DBadge(rightStandX + pulleyR + 22, weightY - 22, 1);
+                draw2DBadge((cx + leftStandX) / 2, pulleyY - pulleyR - 14, 2);
+                draw2DBadge(cx + 30, drumTopY + 14, 3);
+                draw2DBadge(cx - calW / 2 - 18, calTopY + calH * 0.55, 4);
+                draw2DBadge(thermX + 22, thermTopY + 16, 5);
+            }
+        }
+
+        function draw2DStand(x, pulleyY, floorY, isLeft) {
+            ctx2D.fillStyle = '#64748b';
+            ctx2D.strokeStyle = '#334155';
+            ctx2D.lineWidth = 1.5;
+            const postX = isLeft ? x + 12 : x - 22;
+            ctx2D.fillRect(postX, pulleyY - 8, 10, floorY - (pulleyY - 8));
+            ctx2D.strokeRect(postX, pulleyY - 8, 10, floorY - (pulleyY - 8));
+            ctx2D.fillStyle = '#475569';
+            ctx2D.fillRect(postX - 10, floorY - 8, 30, 8);
+        }
+
+        function draw2DPulley(x, y, r, angle) {
+            ctx2D.save();
+            ctx2D.translate(x, y);
+            ctx2D.rotate(angle);
+            ctx2D.fillStyle = '#e2e8f0';
+            ctx2D.strokeStyle = '#334155';
+            ctx2D.lineWidth = 2.5;
+            ctx2D.beginPath();
+            ctx2D.arc(0, 0, r, 0, Math.PI * 2);
+            ctx2D.fill();
+            ctx2D.stroke();
+
+            ctx2D.strokeStyle = '#475569';
+            ctx2D.lineWidth = 2;
+            for (let i = 0; i < 6; i++) {
+                const a = (i * Math.PI) / 3;
+                ctx2D.beginPath();
+                ctx2D.moveTo(0, 0);
+                ctx2D.lineTo(Math.cos(a) * (r - 5), Math.sin(a) * (r - 5));
+                ctx2D.stroke();
+            }
+            ctx2D.fillStyle = '#1e293b';
+            ctx2D.beginPath();
+            ctx2D.arc(0, 0, 5, 0, Math.PI * 2);
+            ctx2D.fill();
+            ctx2D.restore();
+        }
+
+        function draw2DWeight(x, y, massEach) {
+            const w = 44 + (massEach - 1) * 0.7;
+            const h = 24 + (massEach - 1) * 0.35;
+            ctx2D.strokeStyle = '#334155';
+            ctx2D.lineWidth = 2;
+            ctx2D.beginPath();
+            ctx2D.arc(x, y - 4, 4, 0, Math.PI * 2);
+            ctx2D.stroke();
+
+            const grad = ctx2D.createLinearGradient(x - w / 2, y, x + w / 2, y);
+            grad.addColorStop(0, '#334155');
+            grad.addColorStop(0.35, '#64748b');
+            grad.addColorStop(1, '#1e293b');
+            ctx2D.fillStyle = grad;
+            ctx2D.beginPath();
+            ctx2D.roundRect(x - w / 2, y, w, h, 4);
+            ctx2D.fill();
+            ctx2D.stroke();
+
+            ctx2D.fillStyle = '#f8fafc';
+            ctx2D.font = 'bold 10px Inter, sans-serif';
+            ctx2D.textAlign = 'center';
+            ctx2D.fillText(`${massEach}kg`, x, y + h / 2 + 3.5);
+        }
+
+        function draw2DHeightRuler(x, topY, bottomY, maxH, currH) {
+            ctx2D.strokeStyle = '#64748b';
+            ctx2D.lineWidth = 1.5;
+            ctx2D.beginPath();
+            ctx2D.moveTo(x, topY);
+            ctx2D.lineTo(x, bottomY);
+            ctx2D.stroke();
+
+            ctx2D.fillStyle = '#475569';
+            ctx2D.font = '10px JetBrains Mono, monospace';
+            ctx2D.textAlign = 'right';
+            for (let i = 0; i <= 5; i++) {
+                const ty = bottomY - (i / 5) * (bottomY - topY);
+                const val = ((i / 5) * maxH).toFixed(1);
+                ctx2D.beginPath();
+                ctx2D.moveTo(x - 5, ty);
+                ctx2D.lineTo(x + 3, ty);
+                ctx2D.stroke();
+                ctx2D.fillText(`${val}m`, x - 7, ty + 3);
+            }
+
+            const currY = bottomY - (currH / maxH) * (bottomY - topY);
+            ctx2D.fillStyle = '#2563eb';
+            ctx2D.beginPath();
+            ctx2D.moveTo(x + 2, currY);
+            ctx2D.lineTo(x + 10, currY - 4);
+            ctx2D.lineTo(x + 10, currY + 4);
+            ctx2D.closePath();
+            ctx2D.fill();
+        }
+
+        function draw2DCalorimeter(cx, topY, width, height) {
+            const left = cx - width / 2;
+            const vesselGrad = ctx2D.createLinearGradient(left, topY, left + width, topY);
+            vesselGrad.addColorStop(0, '#b45309');
+            vesselGrad.addColorStop(0.5, '#d97706');
+            vesselGrad.addColorStop(1, '#92400e');
+
+            ctx2D.fillStyle = vesselGrad;
+            ctx2D.beginPath();
+            ctx2D.roundRect(left, topY, width, height, 6);
+            ctx2D.fill();
+            ctx2D.strokeStyle = '#78350f';
+            ctx2D.lineWidth = 2;
+            ctx2D.stroke();
+
+            // Lid & Bearing Collar
+            ctx2D.fillStyle = '#475569';
+            ctx2D.fillRect(left - 4, topY - 4, width + 8, 8);
+            ctx2D.fillRect(cx - 10, topY - 22, 20, 22);
+
+            if (!state.cutawayEnabled) return;
+
+            const innerLeft = left + 12;
+            const innerTop = topY + 12;
+            const innerW = width - 24;
+            const innerH = height - 22;
+
+            const deltaT = state.currentTemp - state.t0;
+            const heatRatio = Math.min(deltaT / 2.5, 1.0);
+            baseColorObj.setHex(state.liquidBaseHex);
+            warmColorObj.setHex(state.liquidWarmHex);
+            tempColor.copy(baseColorObj).lerp(warmColorObj, heatRatio);
+            const cssColor = `#${tempColor.getHexString()}`;
+
+            ctx2D.save();
+            ctx2D.beginPath();
+            ctx2D.roundRect(innerLeft, innerTop, innerW, innerH, 4);
+            ctx2D.clip();
+
+            ctx2D.fillStyle = cssColor;
+            ctx2D.globalAlpha = 0.25;
+            ctx2D.fillRect(innerLeft, innerTop, innerW, innerH);
+            ctx2D.globalAlpha = 0.45;
+            ctx2D.fillRect(innerLeft, innerTop + 8, innerW, innerH - 8);
+            ctx2D.globalAlpha = 1.0;
+
+            // Thermal Molecules
+            ctx2D.fillStyle = cssColor;
+            for (let p of state.particles2D) {
+                const px = cx + p.rx * (innerW * 0.46);
+                const py = innerTop + 10 + p.ry * (innerH - 14);
+                ctx2D.beginPath();
+                ctx2D.arc(px, py, 2.2, 0, Math.PI * 2);
+                ctx2D.fill();
+            }
+
+            // Stationary Baffles
+            ctx2D.fillStyle = '#78350f';
+            [innerTop + 26, innerTop + 58, innerTop + 90].forEach(by => {
+                ctx2D.fillRect(innerLeft, by, 22, 5);
+                ctx2D.fillRect(innerLeft + innerW - 22, by, 22, 5);
+            });
+
+            // Central Rotating Shaft & Paddles
+            ctx2D.fillStyle = '#334155';
+            ctx2D.fillRect(cx - 3.5, innerTop, 7, innerH - 6);
+
+            const paddleSpan = Math.abs(Math.cos(state.paddleAngle)) * (innerW * 0.38) + 6;
+            ctx2D.fillStyle = '#eab308';
+            ctx2D.strokeStyle = '#854d0e';
+            ctx2D.lineWidth = 1;
+            [innerTop + 42, innerTop + 74, innerTop + 104].forEach(py => {
+                ctx2D.fillRect(cx - paddleSpan, py - 4, paddleSpan - 3, 8);
+                ctx2D.strokeRect(cx - paddleSpan, py - 4, paddleSpan - 3, 8);
+                ctx2D.fillRect(cx + 3, py - 4, paddleSpan - 3, 8);
+                ctx2D.strokeRect(cx + 3, py - 4, paddleSpan - 3, 8);
+            });
+
+            ctx2D.restore();
+            ctx2D.strokeStyle = '#451a03';
+            ctx2D.lineWidth = 2;
+            ctx2D.beginPath();
+            ctx2D.roundRect(innerLeft, innerTop, innerW, innerH, 4);
+            ctx2D.stroke();
+        }
+
+        function draw2DBadge(x, y, partId) {
+            const isSel = state.selectedPart === partId;
+            hitboxes2D.push({ part: partId, x: x - 14, y: y - 14, w: 28, h: 28 });
+
+            ctx2D.save();
+            ctx2D.beginPath();
+            ctx2D.arc(x, y, 12, 0, Math.PI * 2);
+            ctx2D.fillStyle = isSel ? '#2563eb' : '#ffffff';
+            ctx2D.fill();
+            ctx2D.lineWidth = 2;
+            ctx2D.strokeStyle = isSel ? '#1d4ed8' : '#0f172a';
+            ctx2D.stroke();
+
+            ctx2D.fillStyle = isSel ? '#ffffff' : '#0f172a';
+            ctx2D.font = 'bold 11px Inter, sans-serif';
+            ctx2D.textAlign = 'center';
+            ctx2D.textBaseline = 'middle';
+            ctx2D.fillText(`(${partId})`, x, y + 0.5);
+            ctx2D.restore();
+        }
+
+        // 2D Canvas Mouse Hover Tooltip & Click Selection
+        const twoDTooltip = document.getElementById('twoDTooltip');
+        twoDCanvas.addEventListener('mousemove', (e) => {
+            if (state.viewMode !== '2D') return;
+            const rect = twoDCanvas.getBoundingClientRect();
+            const mx = e.clientX - rect.left;
+            const my = e.clientY - rect.top;
+
+            const hit = hitboxes2D.slice().reverse().find(b => mx >= b.x && mx <= b.x + b.w && my >= b.y && my <= b.y + b.h);
+            if (hit) {
+                twoDCanvas.style.cursor = 'pointer';
+                twoDTooltip.innerHTML = PART_DESCRIPTIONS[hit.part];
+                twoDTooltip.classList.remove('hidden');
+                twoDTooltip.style.left = `${Math.min(mx + 14, rect.width - 260)}px`;
+                twoDTooltip.style.top = `${Math.max(12, my - 16)}px`;
+                typesetMath(twoDTooltip);
+            } else {
+                twoDCanvas.style.cursor = 'default';
+                twoDTooltip.classList.add('hidden');
+            }
+        });
+
+        twoDCanvas.addEventListener('mouseleave', () => {
+            twoDTooltip.classList.add('hidden');
+        });
+
+        twoDCanvas.addEventListener('click', (e) => {
+            if (state.viewMode !== '2D') return;
+            const rect = twoDCanvas.getBoundingClientRect();
+            const mx = e.clientX - rect.left;
+            const my = e.clientY - rect.top;
+            const hit = hitboxes2D.slice().reverse().find(b => mx >= b.x && mx <= b.x + b.w && my >= b.y && my <= b.y + b.h);
+            if (hit) {
+                selectPart(hit.part);
+            }
+        });
+
+        // ==========================================
+        // 7. RESIZE & MAIN RENDER LOOP
+        // ==========================================
+        function resizeAllCanvases() {
+            const w = viewport.clientWidth || 720;
+            const h = viewport.clientHeight || 520;
+
+            // 3D Resize
+            camera.aspect = w / h;
+            camera.updateProjectionMatrix();
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            renderer.setSize(w, h, false);
+
+            // 2D High-DPI Resize
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            twoDCanvas.width = w * dpr;
+            twoDCanvas.height = h * dpr;
+            ctx2D.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        window.addEventListener('resize', resizeAllCanvases);
+
+        let lastTime = performance.now();
+
+        function animate(now) {
+            requestAnimationFrame(animate);
+            const dt = Math.min((now - lastTime) / 1000, 0.05);
+            lastTime = now;
+
+            updatePhysics(dt);
+
+            if (state.viewMode === '2D') {
+                draw2DScene();
+            } else {
+                // Smooth Camera Preset Transition
+                if (cameraAnim) {
+                    cameraAnim.progress = Math.min(1, cameraAnim.progress + dt * 2.4);
+                    const ease = 1 - Math.pow(1 - cameraAnim.progress, 3);
+                    camera.position.lerpVectors(cameraAnim.startPos, cameraAnim.endPos, ease);
+                    controls.target.lerpVectors(cameraAnim.startTarget, cameraAnim.endTarget, ease);
+                    if (cameraAnim.progress >= 1) cameraAnim = null;
+                }
+                controls.update();
+                update3DCallouts();
+                renderer.render(scene, camera);
+            }
+        }
+
+        // Start App
+        function initApp() {
+            resizeAllCanvases();
+            syncParameters(true);
+            switchViewMode('2D'); // Default to 2D schematic tab, 1-click switch to 3D!
+            typesetMath();
+            requestAnimationFrame(animate);
+        }
+
+        if (document.readyState === 'complete') {
+            initApp();
+        } else {
+            window.addEventListener('load', initApp);
+        }
+    </script>
+</body>
+</html>

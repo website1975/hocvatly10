@@ -880,20 +880,98 @@
     /**
      * Tính toán đại lượng vật lý cho chế độ hiện tại
      */
+    function getDiskGeometry(thetaVal) {
+      const { ox, oy, pxPerCm } = layoutMetrics;
+      const maxR = 24 * pxPerCm;
+      const rightPostX = Math.min(layoutMetrics.width - 42, ox + maxR + 36);
+      const pulleyX = rightPostX - 14;
+      const pulleyY = oy + 32;
+
+      // 1. Nhánh trái F2: Dây ôm rãnh vòng tròn bán kính r1 = d1Cm và rủ thẳng đứng từ điểm tiếp tuyến trái (ox - r1Px, oy)
+      // Chốt xanh đặt ở phía trên điểm tiếp tuyến (góc PI + 0.35 + thetaVal) để dây luôn ôm rãnh tiếp tuyến chuẩn
+      const r1Cm = simState.d1Cm;
+      const r1Px = r1Cm * pxPerCm;
+      const tangent2Angle = Math.PI;
+      const pin2Angle = tangent2Angle + 0.42 + thetaVal;
+      const wraps2 = pin2Angle > tangent2Angle;
+      const effD1Cm = wraps2 ? r1Cm : Math.max(0.5, r1Cm * Math.abs(Math.cos(pin2Angle)));
+
+      // 2. Nhánh phải F1: Đường tiếp tuyến từ đỉnh ròng rọc P=(pulleyX, pulleyY - 10) tới vòng tròn bán kính r2 = d2Cm
+      const r2Cm = simState.d2Cm;
+      const r2Px = r2Cm * pxPerCm;
+      const pTopX = pulleyX;
+      const pTopY = pulleyY - 10;
+      const distOP = Math.max(r2Px + 4, Math.hypot(pTopX - ox, pTopY - oy));
+      const baseAngleOP = Math.atan2(pTopY - oy, pTopX - ox);
+      const tangentOffset = Math.acos(Math.min(0.98, r2Px / distOP));
+      const tangent1Angle = baseAngleOP - tangentOffset;
+
+      // Chốt đỏ đặt lùi về phía sau điểm tiếp tuyến trên vòng r2 (tangent1Angle - 0.42 + thetaVal)
+      // để dây ôm theo cung tròn tới điểm tiếp tuyến rồi mới tách thẳng ra ròng rọc
+      const pin1Angle = tangent1Angle - 0.42 + thetaVal;
+      const wraps1 = pin1Angle < tangent1Angle;
+
+      const tang1X = ox + r2Px * Math.cos(tangent1Angle);
+      const tang1Y = oy + r2Px * Math.sin(tangent1Angle);
+      const pin1X = ox + r2Px * Math.cos(pin1Angle);
+      const pin1Y = oy + r2Px * Math.sin(pin1Angle);
+
+      const leave1X = wraps1 ? tang1X : pin1X;
+      const leave1Y = wraps1 ? tang1Y : pin1Y;
+
+      const strDx = pTopX - leave1X;
+      const strDy = pTopY - leave1Y;
+      const strLen = Math.max(1, Math.hypot(strDx, strDy));
+      const ux1 = strDx / strLen;
+      const uy1 = strDy / strLen;
+      const proj1 = (ox - leave1X) * ux1 + (oy - leave1Y) * uy1;
+      const hx1 = leave1X + proj1 * ux1;
+      const hy1 = leave1Y + proj1 * uy1;
+      const effD2Cm = wraps1 ? r2Cm : Math.hypot(hx1 - ox, hy1 - oy) / pxPerCm;
+
+      return {
+        rightPostX,
+        pulleyX,
+        pulleyY,
+        pTopX,
+        pTopY,
+        tangent2Angle,
+        pin2Angle,
+        wraps2,
+        effD1Cm,
+        tangent1Angle,
+        pin1Angle,
+        wraps1,
+        pin1X,
+        pin1Y,
+        leave1X,
+        leave1Y,
+        strDx,
+        strDy,
+        hx1,
+        hy1,
+        effD2Cm
+      };
+    }
+
     function computeMetrics() {
       const g = simState.g;
       if (simState.mode === 'disk') {
+        const geo = getDiskGeometry(simState.theta);
         const F2 = (simState.m2 / 1000) * g;
         const F1 = (simState.m1 / 1000) * g;
-        const d1 = simState.d1Cm / 100;
-        const d2 = simState.d2Cm / 100;
+        const d1 = geo.effD1Cm / 100;
+        const d2 = geo.effD2Cm / 100;
         const M2 = F2 * d1; // Ngược chiều KĐH
         const M1 = F1 * d2; // Cùng chiều KĐH
         const netM = M1 - M2;
         const momentEq = Math.abs(netM) < 0.002;
         const isStopped = Math.abs(simState.omega) < 0.03 && !simState.isDragging;
         return {
-          F2, F1, d1, d2, M2, M1, netM,
+          F2, F1, d1, d2,
+          effD1Cm: geo.effD1Cm,
+          effD2Cm: geo.effD2Cm,
+          M2, M1, netM,
           momentEq,
           isBalanced: momentEq && isStopped,
           omega: simState.omega
@@ -966,7 +1044,9 @@
         const m = computeMetrics();
         const I = 0.035;
         const damping = 0.16;
-        const alpha = (m.netM - damping * simState.omega) / I;
+        // Khi mômen hai bên bằng nhau và dây đang ôm rãnh tiếp tuyến, đưa nhẹ đĩa về góc chuẩn theta = 0
+        const alignTorque = m.momentEq ? -0.14 * simState.theta : 0;
+        const alpha = (m.netM + alignTorque - damping * simState.omega) / I;
         simState.omega += alpha * dt;
         simState.theta += simState.omega * dt;
 
@@ -978,7 +1058,8 @@
           simState.theta = -maxTheta;
           if (simState.omega < 0) simState.omega = 0;
         }
-        if (m.momentEq && Math.abs(simState.omega) < 0.008) {
+        if (m.momentEq && Math.abs(simState.theta) < 0.004 && Math.abs(simState.omega) < 0.01) {
+          simState.theta = 0;
           simState.omega = 0;
         }
       } else if (simState.mode === 'seesaw') {
@@ -1182,49 +1263,31 @@
 
       ctx.restore();
 
-      // Ruler below disk
+      // Horizontal measuring ruler below the disk
       const rulerY = oy + maxR + 14;
-      const rulerHalfW = 25.5 * pxPerCm;
-      ctx.fillStyle = '#fef08a';
-      ctx.strokeStyle = '#854d0e';
-      ctx.lineWidth = 1.3;
-      ctx.beginPath();
-      ctx.roundRect(ox - rulerHalfW, rulerY, rulerHalfW * 2, 18, 4);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = '#422006';
-      ctx.font = '9px Inter, sans-serif';
-      ctx.textAlign = 'center';
-      for (let cm = -24; cm <= 24; cm += 2) {
-        const tx = ox + cm * pxPerCm;
-        const isMajor = cm % 6 === 0;
-        ctx.beginPath();
-        ctx.moveTo(tx, rulerY);
-        ctx.lineTo(tx, rulerY + (isMajor ? 7 : 4));
-        ctx.stroke();
-        if (isMajor) {
-          ctx.fillText(Math.abs(cm).toString(), tx, rulerY + 15);
-        }
-      }
-
-      // Left Force F2 (vertical string at x = ox - d1)
+      // Left Force F2 (vertical string tangent to groove d1Cm)
+      const geo = getDiskGeometry(simState.theta);
       const r1Px = simState.d1Cm * pxPerCm;
-      const pin2Angle = Math.PI + 0.35 + simState.theta;
-      const pin2X = ox + r1Px * Math.cos(pin2Angle);
-      const pin2Y = oy + r1Px * Math.sin(pin2Angle);
-      const string2X = ox - r1Px;
-      const weight2TopY = Math.min(rulerY - 34, oy + maxR * 0.55 + simState.theta * 35);
+      const pin2X = ox + r1Px * Math.cos(geo.pin2Angle);
+      const pin2Y = oy + r1Px * Math.sin(geo.pin2Angle);
+
+      const string2X = geo.wraps2 ? (ox - r1Px) : pin2X;
+      const stringStartY = geo.wraps2 ? oy : pin2Y;
+      const weight2TopY = Math.min(rulerY - 46, Math.max(oy + 54, oy + maxR * 0.62 + simState.theta * 35));
 
       ctx.strokeStyle = '#000080';
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 2.2;
+      if (geo.wraps2) {
+        ctx.beginPath();
+        ctx.arc(ox, oy, r1Px, geo.tangent2Angle, geo.pin2Angle, false);
+        ctx.stroke();
+      }
       ctx.beginPath();
-      ctx.moveTo(pin2X, pin2Y);
-      ctx.lineTo(string2X, oy);
+      ctx.moveTo(string2X, stringStartY);
       ctx.lineTo(string2X, weight2TopY);
       ctx.stroke();
 
-      // Lever arm d1 dashed line
+      // Lever arm d1 dashed line (khoảng cách vuông góc từ O tới phương dây thẳng đứng)
       ctx.save();
       ctx.setLineDash([4, 3]);
       ctx.strokeStyle = '#000080';
@@ -1240,52 +1303,77 @@
       ctx.lineWidth = 1.2;
       ctx.strokeRect(string2X, oy - 7, 7, 7);
 
-      // Pin 2 dot & F2 arrow
+      // Pin 2 dot (cố định trên rãnh đĩa) & F2 arrow nằm gọn phía trên quả nặng
       ctx.fillStyle = '#000080';
       ctx.beginPath();
-      ctx.arc(pin2X, pin2Y, 4.5, 0, Math.PI * 2);
+      ctx.arc(pin2X, pin2Y, 5, 0, Math.PI * 2);
       ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
 
-      drawArrow(string2X, oy - 28, string2X, oy + 18, '#000080', 2.4, 8);
+      const arrow2StartY = stringStartY + 8;
+      const arrow2EndY = Math.min(weight2TopY - 8, arrow2StartY + 38);
+      if (arrow2EndY > arrow2StartY + 14) {
+        drawArrow(string2X, arrow2StartY, string2X, arrow2EndY, '#000080', 2.4, 8);
+        ctx.fillStyle = '#000080';
+        ctx.font = 'bold 12px Inter, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText('F₂', string2X - 8, (arrow2StartY + arrow2EndY) / 2 + 4);
+      }
+
+      // Nhãn d1 đặt phía trên đường nét đứt bên trái, tách khỏi tâm O
       ctx.fillStyle = '#000080';
-      ctx.font = 'bold 12px Inter, sans-serif';
-      ctx.textAlign = 'right';
-      ctx.fillText('F₂', string2X - 8, oy - 6);
+      ctx.font = 'bold 11px Inter, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(`d₁ = ${fmtNum(simState.d1Cm, 1)} cm`, (ox + string2X) / 2, oy - 10);
+      ctx.fillText(`d₁ = ${fmtNum(geo.effD1Cm, 1)} cm`, (ox + string2X) / 2, oy - 12);
 
       drawWeightStack(string2X, weight2TopY, simState.m2, 'g', '#93c5fd', '#1e3a8a', '#000080');
 
-      // Right Force F1 (over pulley on right post)
-      const pulleyX = rightPostX - 14;
-      const pulleyY = oy + 32;
+      // Right Force F1 (dây ôm theo rãnh vòng d2 rồi rời tiếp tuyến tới ròng rọc)
+      const {
+        pulleyX,
+        pulleyY,
+        pTopX,
+        pTopY,
+        tangent1Angle,
+        pin1Angle,
+        wraps1,
+        pin1X,
+        pin1Y,
+        leave1X,
+        leave1Y,
+        strDx,
+        strDy,
+        hx1,
+        hy1,
+        effD2Cm
+      } = geo;
       const r2Px = simState.d2Cm * pxPerCm;
-      const distOP = Math.hypot(pulleyX - ox, pulleyY - oy);
-      const baseAngleOP = Math.atan2(pulleyY - oy, pulleyX - ox);
-      const cosAlpha = Math.min(0.96, r2Px / Math.max(r2Px + 4, distOP));
-      const tangentAngle = baseAngleOP - Math.acos(cosAlpha);
 
-      const pin1X = ox + r2Px * Math.cos(tangentAngle);
-      const pin1Y = oy + r2Px * Math.sin(tangentAngle);
-
-      // Lever arm d2 dashed line
+      // Lever arm d2 dashed line (O -> H)
       ctx.save();
       ctx.setLineDash([4, 3]);
       ctx.strokeStyle = '#660000';
       ctx.lineWidth = 1.6;
       ctx.beginPath();
       ctx.moveTo(ox, oy);
-      ctx.lineTo(pin1X, pin1Y);
+      ctx.lineTo(hx1, hy1);
       ctx.stroke();
       ctx.restore();
 
-      // String from pin1 to pulley and down to m1
-      const weight1TopY = Math.min(baseY - 40, pulleyY + 46 - simState.theta * 35);
+      // String wrapping on groove d2 and going straight from tangent point to pulley
+      const weight1TopY = Math.min(baseY - 40, pulleyY + 46 - simState.theta * 45);
       ctx.strokeStyle = '#660000';
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 2.2;
+      if (wraps1) {
+        ctx.beginPath();
+        ctx.arc(ox, oy, r2Px, pin1Angle, tangent1Angle, false);
+        ctx.stroke();
+      }
       ctx.beginPath();
-      ctx.moveTo(pin1X, pin1Y);
-      ctx.lineTo(pulleyX, pulleyY - 10);
+      ctx.moveTo(leave1X, leave1Y);
+      ctx.lineTo(pTopX, pTopY);
       ctx.stroke();
 
       ctx.beginPath();
@@ -1306,22 +1394,28 @@
       ctx.arc(pulleyX, pulleyY, 3, 0, Math.PI * 2);
       ctx.fill();
 
-      // Pin 1 dot & F1 arrow
+      // Pin 1 dot (cố định trên rãnh đĩa) & F1 arrow along straight tangent segment
       ctx.fillStyle = '#660000';
       ctx.beginPath();
-      ctx.arc(pin1X, pin1Y, 4.5, 0, Math.PI * 2);
+      ctx.arc(pin1X, pin1Y, 5, 0, Math.PI * 2);
       ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
 
-      const f1MidX = pin1X + (pulleyX - pin1X) * 0.36;
-      const f1MidY = pin1Y + (pulleyY - 10 - pin1Y) * 0.36;
-      drawArrow(pin1X, pin1Y, f1MidX, f1MidY, '#660000', 2.4, 8);
+      const f1StartX = leave1X + strDx * 0.08;
+      const f1StartY = leave1Y + strDy * 0.08;
+      const f1MidX = leave1X + strDx * 0.42;
+      const f1MidY = leave1Y + strDy * 0.42;
+      drawArrow(f1StartX, f1StartY, f1MidX, f1MidY, '#660000', 2.4, 8);
 
       ctx.fillStyle = '#660000';
       ctx.font = 'bold 12px Inter, sans-serif';
       ctx.textAlign = 'left';
       ctx.fillText('F₁', f1MidX + 4, f1MidY - 8);
-      ctx.textAlign = 'center';
-      ctx.fillText(`d₂ = ${fmtNum(simState.d2Cm, 1)} cm`, (ox + pin1X) / 2 - 4, (oy + pin1Y) / 2 + 14);
+      ctx.font = 'bold 11px Inter, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(`d₂ = ${fmtNum(effD2Cm, 1)} cm`, hx1 + 6, hy1 - 8);
 
       drawWeightStack(pulleyX + 10, weight1TopY, simState.m1, 'g', '#fca5a5', '#7f1d1d', '#660000');
 
@@ -1792,11 +1886,11 @@
 
         dom.resCard1Label.textContent = 'Độ lớn lực F₂ = m₂g';
         dom.resF2.textContent = `${fmtNum(m.F2, 3)} N`;
-        dom.resD1Detail.textContent = `d₁ = ${fmtNum(simState.d1Cm, 1)} cm = ${fmtNum(m.d1, 3)} m`;
+        dom.resD1Detail.textContent = `d₁ thực tế = ${fmtNum(m.effD1Cm, 1)} cm (vòng ${fmtNum(simState.d1Cm, 1)} cm)`;
 
         dom.resCard2Label.textContent = 'Độ lớn lực F₁ = m₁g';
         dom.resF1.textContent = `${fmtNum(m.F1, 3)} N`;
-        dom.resD2Detail.textContent = `d₂ = ${fmtNum(simState.d2Cm, 1)} cm = ${fmtNum(m.d2, 3)} m`;
+        dom.resD2Detail.textContent = `d₂ thực tế = ${fmtNum(m.effD2Cm, 1)} cm (vòng ${fmtNum(simState.d2Cm, 1)} cm)`;
 
         dom.resCard3Label.textContent = 'Mômen ngược chiều (M₂ = F₂·d₁)';
         dom.resM2.textContent = `${fmtNum(m.M2, 4)} N·m`;
@@ -2030,8 +2124,9 @@
           simState.m1 = Math.max(50, Math.min(500, Math.round(targetM1 / 10) * 10));
           simState.d2Cm = Math.round(((simState.m2 * simState.d1Cm) / simState.m1) * 2) / 2;
         }
+        simState.theta = 0;
         simState.omega = 0;
-        showToast('Đã gợi ý cấu hình cân bằng M₁ = M₂ trên đĩa quay.', 'success');
+        showToast('Đã đưa đĩa về vị trí chuẩn (θ = 0) với M₁ = M₂.', 'success');
       } else if (simState.mode === 'seesaw') {
         const targetD2 = (simState.ssM1 * simState.ssD1) / simState.ssM2;
         if (targetD2 >= 0.2 && targetD2 <= 2.0) {

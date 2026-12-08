@@ -1,0 +1,2428 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Thí Nghiệm Mômen Lực & Điều Kiện Cân Bằng</title>
+
+  <!-- Tailwind CSS v3 via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- MathJax 3 (inline delimiters, no polyfill.io) -->
+  <script>
+    window.MathJax = {
+      tex: {
+        inlineMath: [['$', '$'], ['\\(', '\\)']],
+        displayMath: [['$$', '$$'], ['\\[', '\\]']]
+      },
+      svg: {
+        fontCache: 'global'
+      }
+    };
+  </script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-svg.js"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    html, body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f4f7f9;
+      color: #1a202c;
+      margin: 0;
+      padding: 0;
+    }
+
+    /* Custom clean range slider styling */
+    input[type="range"].lab-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 9999px;
+      background: #e2e8f0;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"].lab-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #000080;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+      cursor: pointer;
+      transition: transform 0.12s ease, background-color 0.12s ease;
+    }
+    input[type="range"].lab-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+      background: #1e3a8a;
+    }
+    input[type="range"].lab-slider.crimson::-webkit-slider-thumb {
+      background: #660000;
+    }
+    input[type="range"].lab-slider.crimson::-webkit-slider-thumb:hover {
+      background: #991b1b;
+    }
+
+    /* Subtle custom scrollbar for right panel */
+    .panel-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .panel-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .panel-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .panel-scroll::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    #simCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: grab;
+    }
+    #simCanvas:active {
+      cursor: grabbing;
+    }
+  </style>
+</head>
+<body class="h-screen w-screen overflow-hidden bg-[#f4f7f9] text-[#1a202c] select-none">
+
+  <!-- Main 2-Column Locked Dashboard -->
+  <div class="h-full w-full flex flex-col lg:flex-row overflow-hidden p-2.5 sm:p-3.5 gap-3">
+
+    <!-- LEFT COLUMN: Simulation Canvas Screen -->
+    <section class="h-[46vh] lg:h-full w-full lg:w-[58%] xl:w-[60%] bg-white rounded-xl border border-slate-200/90 shadow-sm flex flex-col overflow-hidden relative">
+      <!-- Top bar over canvas + Mode Switcher -->
+      <div class="px-3 py-2 border-b border-slate-200/80 flex flex-col gap-2 bg-white/95 z-10">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="inline-block w-2.5 h-2.5 rounded-full bg-[#000080]"></span>
+            <h1 id="canvasMainTitle" class="text-xs sm:text-sm font-bold tracking-tight text-[#1a202c]">
+              Màn Hình Mô Phỏng Thí Nghiệm Đĩa Quay &amp; Mômen Lực
+            </h1>
+          </div>
+
+          <div class="flex items-center gap-2 text-[11px] sm:text-xs">
+            <label for="gravitySelect" class="text-slate-600 font-medium">Gia tốc $g$:</label>
+            <select id="gravitySelect" class="rounded-lg border border-slate-300 bg-slate-50 px-2 py-0.5 text-xs font-semibold text-[#1a202c] focus:outline-none focus:ring-2 focus:ring-[#000080]/30">
+              <option value="9.8" selected>9,8 m/s²</option>
+              <option value="10">10,0 m/s²</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- 4-Mode Experiment Tabs -->
+        <div id="modeTabBar" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5" role="tablist" aria-label="Chọn mô hình thí nghiệm mômen lực">
+          <button type="button" data-mode="disk" class="mode-tab-btn px-2 py-1.5 rounded-lg text-[11px] font-semibold border transition flex items-center justify-center gap-1 cursor-pointer bg-[#000080] text-white border-[#000080] shadow-xs">
+            <span>🎡</span>
+            <span class="truncate">1. Đĩa mômen</span>
+          </button>
+          <button type="button" data-mode="seesaw" class="mode-tab-btn px-2 py-1.5 rounded-lg text-[11px] font-semibold border transition flex items-center justify-center gap-1 cursor-pointer bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100">
+            <span>⚖️</span>
+            <span class="truncate">2. Bập bênh</span>
+          </button>
+          <button type="button" data-mode="scale" class="mode-tab-btn px-2 py-1.5 rounded-lg text-[11px] font-semibold border transition flex items-center justify-center gap-1 cursor-pointer bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100">
+            <span>🏛️</span>
+            <span class="truncate">3. Cân đòn</span>
+          </button>
+          <button type="button" data-mode="wrench" class="mode-tab-btn px-2 py-1.5 rounded-lg text-[11px] font-semibold border transition flex items-center justify-center gap-1 cursor-pointer bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100">
+            <span>🔧</span>
+            <span class="truncate">4. Cờ-lê ($r$ vs $d$)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Canvas Container -->
+      <div class="relative flex-1 w-full h-full overflow-hidden bg-gradient-to-b from-[#f8fafc] to-[#eef2f6]">
+        <canvas id="simCanvas"></canvas>
+
+        <!-- Floating Status Pill on Canvas -->
+        <div id="canvasStatusBadge" class="absolute top-3 left-3 px-3 py-1.5 rounded-lg text-xs font-semibold shadow-sm border backdrop-blur-sm transition-colors duration-200 flex items-center gap-2 bg-amber-50/95 text-amber-900 border-amber-300">
+          <span id="statusDot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+          <span id="statusShortText">Đang tính toán trạng thái...</span>
+        </div>
+
+        <!-- Subtle Canvas Hint -->
+        <div id="canvasHintText" class="hidden sm:flex absolute bottom-3 left-3 px-2.5 py-1 rounded-lg bg-white/85 border border-slate-200/80 text-[11px] text-slate-600 shadow-xs">
+          Kéo trực tiếp trên đĩa để xoay thử hoặc chỉnh thông số ở bảng bên phải
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT COLUMN: Control & Experiment Results Panel -->
+    <aside class="h-[54vh] lg:h-full w-full lg:w-[42%] xl:w-[40%] flex flex-col gap-3 overflow-y-auto panel-scroll pr-0.5">
+
+      <!-- Panel Header Card -->
+      <div class="bg-white rounded-xl border border-slate-200/90 shadow-sm px-4 py-2.5 flex items-center justify-between shrink-0">
+        <div>
+          <h2 id="panelModeTitle" class="text-sm sm:text-base font-bold text-[#1a202c] leading-tight">
+            Bảng Điều Khiển &amp; Kết Quả — Đĩa Mômen
+          </h2>
+          <p id="panelModeSubtitle" class="text-[11px] text-slate-500">
+            Thay đổi khối lượng, điểm đặt (vòng đồng tâm) và cánh tay đòn $d_1, d_2$
+          </p>
+        </div>
+        <span id="modeCategoryBadge" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#000080]/10 text-[#000080] border border-[#000080]/20 shrink-0">
+          Thí nghiệm chuẩn
+        </span>
+      </div>
+
+      <!-- =====================================================================
+           CONTROLS GROUP A: MODE 1 (DISK)
+           ===================================================================== -->
+      <div id="controlsDisk" class="flex flex-col gap-3 shrink-0">
+        <!-- CARD 1: Force 2 (Left Vertical String -> Counter-Clockwise Tendency) -->
+        <div class="bg-white rounded-xl border border-slate-200/90 shadow-sm p-3.5 shrink-0">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2 mb-2.5">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-[#000080]"></span>
+              <h3 class="text-xs sm:text-sm font-bold text-[#000080]">
+                Lực $\vec{F}_2$ (Dây treo thẳng đứng bên trái)
+              </h3>
+            </div>
+            <span class="text-[11px] font-medium px-2 py-0.5 rounded bg-blue-50 text-[#000080]">
+              Ngược chiều kim đồng hồ
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <!-- Mass m2 -->
+            <div>
+              <div class="flex justify-between items-center text-xs mb-1">
+                <label for="mass2Slider" class="font-medium text-slate-700">Khối lượng $m_2$:</label>
+                <span id="mass2Val" class="font-bold text-[#000080]">150 g</span>
+              </div>
+              <input id="mass2Slider" type="range" min="50" max="500" step="10" value="150" class="lab-slider" />
+              <div class="flex justify-between text-[10px] text-slate-400 mt-0.5">
+                <span>50g</span>
+                <span>275g</span>
+                <span>500g</span>
+              </div>
+            </div>
+
+            <!-- Ring / Attachment Point & d1 -->
+            <div>
+              <div class="flex justify-between items-center text-xs mb-1">
+                <label for="ring2Select" class="font-medium text-slate-700">Điểm đặt (Vòng / $d_1$):</label>
+                <span id="d1Badge" class="font-bold text-[#000080]">12,0 cm</span>
+              </div>
+              <select id="ring2Select" class="w-full rounded-lg border border-slate-300 bg-slate-50 px-2 py-1 text-xs font-medium text-[#1a202c] focus:outline-none focus:ring-2 focus:ring-[#000080]/30">
+                <!-- Populated dynamically -->
+              </select>
+            </div>
+          </div>
+
+          <!-- Fine d1 Slider -->
+          <div class="mt-2.5 pt-2 border-t border-slate-100">
+            <div class="flex justify-between items-center text-xs mb-1">
+              <label for="d1Slider" class="font-medium text-slate-700">
+                Khoảng cách đến trục $d_1$ (cánh tay đòn của $\vec{F}_2$):
+              </label>
+              <span id="d1SliderVal" class="font-semibold text-[#000080]">12,0 cm (0,120 m)</span>
+            </div>
+            <input id="d1Slider" type="range" min="3.0" max="24.0" step="0.5" value="12.0" class="lab-slider" />
+          </div>
+        </div>
+
+        <!-- CARD 2: Force 1 (Right String over Guide Pulley -> Clockwise Tendency) -->
+        <div class="bg-white rounded-xl border border-slate-200/90 shadow-sm p-3.5 shrink-0">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2 mb-2.5">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-[#660000]"></span>
+              <h3 class="text-xs sm:text-sm font-bold text-[#660000]">
+                Lực $\vec{F}_1$ (Dây vắt qua ròng rọc bên phải)
+              </h3>
+            </div>
+            <span class="text-[11px] font-medium px-2 py-0.5 rounded bg-red-50 text-[#660000]">
+              Cùng chiều kim đồng hồ
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <!-- Mass m1 -->
+            <div>
+              <div class="flex justify-between items-center text-xs mb-1">
+                <label for="mass1Slider" class="font-medium text-slate-700">Khối lượng $m_1$:</label>
+                <span id="mass1Val" class="font-bold text-[#660000]">200 g</span>
+              </div>
+              <input id="mass1Slider" type="range" min="50" max="500" step="10" value="200" class="lab-slider crimson" />
+              <div class="flex justify-between text-[10px] text-slate-400 mt-0.5">
+                <span>50g</span>
+                <span>275g</span>
+                <span>500g</span>
+              </div>
+            </div>
+
+            <!-- Ring / Attachment Point & d2 -->
+            <div>
+              <div class="flex justify-between items-center text-xs mb-1">
+                <label for="ring1Select" class="font-medium text-slate-700">Điểm đặt (Vòng / $d_2$):</label>
+                <span id="d2Badge" class="font-bold text-[#660000]">9,0 cm</span>
+              </div>
+              <select id="ring1Select" class="w-full rounded-lg border border-slate-300 bg-slate-50 px-2 py-1 text-xs font-medium text-[#1a202c] focus:outline-none focus:ring-2 focus:ring-[#660000]/30">
+                <!-- Populated dynamically -->
+              </select>
+            </div>
+          </div>
+
+          <!-- Fine d2 Slider -->
+          <div class="mt-2.5 pt-2 border-t border-slate-100">
+            <div class="flex justify-between items-center text-xs mb-1">
+              <label for="d2Slider" class="font-medium text-slate-700">
+                Bán kính vòng / cánh tay đòn $d_2$ của $\vec{F}_1$:
+              </label>
+              <span id="d2SliderVal" class="font-semibold text-[#660000]">9,0 cm (0,090 m)</span>
+            </div>
+            <input id="d2Slider" type="range" min="3.0" max="24.0" step="0.5" value="9.0" class="lab-slider crimson" />
+          </div>
+        </div>
+      </div>
+
+      <!-- =====================================================================
+           CONTROLS GROUP B: MODE 2 (SEESAW - BẬP BÊNH)
+           ===================================================================== -->
+      <div id="controlsSeesaw" class="hidden flex-col gap-3 shrink-0">
+        <!-- Left Rider m1 -->
+        <div class="bg-white rounded-xl border border-slate-200/90 shadow-sm p-3.5 shrink-0">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2 mb-2.5">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-[#000080]"></span>
+              <h3 class="text-xs sm:text-sm font-bold text-[#000080]">
+                Bên Trái Bập Bênh ($m_1, d_1$)
+              </h3>
+            </div>
+            <span class="text-[11px] font-medium px-2 py-0.5 rounded bg-blue-50 text-[#000080]">
+              Ngược chiều kim đồng hồ
+            </span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <div class="flex justify-between items-center text-xs mb-1">
+                <label for="ssMass1Slider" class="font-medium text-slate-700">Khối lượng $m_1$:</label>
+                <span id="ssMass1Val" class="font-bold text-[#000080]">40 kg</span>
+              </div>
+              <input id="ssMass1Slider" type="range" min="10" max="100" step="2" value="40" class="lab-slider" />
+              <div class="flex justify-between text-[10px] text-slate-400 mt-0.5">
+                <span>10 kg</span>
+                <span>55 kg</span>
+                <span>100 kg</span>
+              </div>
+            </div>
+            <div>
+              <div class="flex justify-between items-center text-xs mb-1">
+                <label for="ssD1Slider" class="font-medium text-slate-700">Khoảng cách $d_1$:</label>
+                <span id="ssD1Val" class="font-bold text-[#000080]">1,50 m</span>
+              </div>
+              <input id="ssD1Slider" type="range" min="0.2" max="2.0" step="0.05" value="1.50" class="lab-slider" />
+              <div class="flex justify-between text-[10px] text-slate-400 mt-0.5">
+                <span>0,20 m</span>
+                <span>1,10 m</span>
+                <span>2,00 m</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Rider m2 -->
+        <div class="bg-white rounded-xl border border-slate-200/90 shadow-sm p-3.5 shrink-0">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2 mb-2.5">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-[#660000]"></span>
+              <h3 class="text-xs sm:text-sm font-bold text-[#660000]">
+                Bên Phải Bập Bênh ($m_2, d_2$)
+              </h3>
+            </div>
+            <span class="text-[11px] font-medium px-2 py-0.5 rounded bg-red-50 text-[#660000]">
+              Cùng chiều kim đồng hồ
+            </span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <div class="flex justify-between items-center text-xs mb-1">
+                <label for="ssMass2Slider" class="font-medium text-slate-700">Khối lượng $m_2$:</label>
+                <span id="ssMass2Val" class="font-bold text-[#660000]">60 kg</span>
+              </div>
+              <input id="ssMass2Slider" type="range" min="10" max="100" step="2" value="60" class="lab-slider crimson" />
+              <div class="flex justify-between text-[10px] text-slate-400 mt-0.5">
+                <span>10 kg</span>
+                <span>55 kg</span>
+                <span>100 kg</span>
+              </div>
+            </div>
+            <div>
+              <div class="flex justify-between items-center text-xs mb-1">
+                <label for="ssD2Slider" class="font-medium text-slate-700">Khoảng cách $d_2$:</label>
+                <span id="ssD2Val" class="font-bold text-[#660000]">1,00 m</span>
+              </div>
+              <input id="ssD2Slider" type="range" min="0.2" max="2.0" step="0.05" value="1.00" class="lab-slider crimson" />
+              <div class="flex justify-between text-[10px] text-slate-400 mt-0.5">
+                <span>0,20 m</span>
+                <span>1,10 m</span>
+                <span>2,00 m</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- =====================================================================
+           CONTROLS GROUP C: MODE 3 (BALANCE SCALE - CÂN ĐÒN)
+           ===================================================================== -->
+      <div id="controlsScale" class="hidden flex-col gap-3 shrink-0">
+        <!-- Scale Type Selector -->
+        <div class="bg-white rounded-xl border border-slate-200/90 shadow-sm p-3.5 shrink-0">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2 mb-2.5">
+            <h3 class="text-xs sm:text-sm font-bold text-[#1a202c]">
+              Loại Cân &amp; Vật Cần Cân (Đĩa Trái)
+            </h3>
+            <span class="text-[11px] font-medium px-2 py-0.5 rounded bg-blue-50 text-[#000080]">
+              $M_{\text{trái}} = m_{\text{vật}} g \cdot d_1$
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-2.5">
+            <div>
+              <label for="scaleTypeSelect" class="block text-xs font-medium text-slate-700 mb-1">Cấu tạo đòn cân:</label>
+              <select id="scaleTypeSelect" class="w-full rounded-lg border border-slate-300 bg-slate-50 px-2 py-1 text-xs font-semibold text-[#1a202c] focus:outline-none focus:ring-2 focus:ring-[#000080]/30">
+                <option value="equal" selected>Cân đòn đều ($d_1 = d_2 = 15\text{ cm}$)</option>
+                <option value="steelyard">Cân tiểu ly / Cân tạ ($d_1 = 5\text{ cm}$, quả cân trượt $d_2$)</option>
+              </select>
+            </div>
+
+            <div>
+              <div class="flex justify-between items-center text-xs mb-1">
+                <label for="scObjMassSlider" class="font-medium text-slate-700">Vật cần cân $m_{\text{vật}}$:</label>
+                <span id="scObjMassVal" class="font-bold text-[#000080]">300 g</span>
+              </div>
+              <input id="scObjMassSlider" type="range" min="50" max="1000" step="10" value="300" class="lab-slider" />
+              <div class="flex justify-between text-[10px] text-slate-400 mt-0.5">
+                <span>50g</span>
+                <span>500g</span>
+                <span>1000g</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="text-[11px] text-slate-600 bg-slate-50 rounded-lg px-2.5 py-1.5 border border-slate-200/70">
+            Cánh tay đòn bên vật cần cân: <strong id="scD1Display" class="text-[#000080]">$d_1 = 15,0\text{ cm}$</strong>
+          </div>
+        </div>
+
+        <!-- Standard Counterweight m_chuan & d2 -->
+        <div class="bg-white rounded-xl border border-slate-200/90 shadow-sm p-3.5 shrink-0">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2 mb-2.5">
+            <h3 class="text-xs sm:text-sm font-bold text-[#660000]">
+              Quả Cân Chuẩn (Bên Phải)
+            </h3>
+            <span class="text-[11px] font-medium px-2 py-0.5 rounded bg-red-50 text-[#660000]">
+              $M_{\text{phải}} = m_{\text{chuẩn}} g \cdot d_2$
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <div class="flex justify-between items-center text-xs mb-1">
+                <label for="scStdMassSlider" class="font-medium text-slate-700">Quả cân $m_{\text{chuẩn}}$:</label>
+                <span id="scStdMassVal" class="font-bold text-[#660000]">300 g</span>
+              </div>
+              <input id="scStdMassSlider" type="range" min="50" max="1000" step="10" value="300" class="lab-slider crimson" />
+              <div class="flex justify-between text-[10px] text-slate-400 mt-0.5">
+                <span>50g</span>
+                <span>500g</span>
+                <span>1000g</span>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex justify-between items-center text-xs mb-1">
+                <label for="scD2Slider" class="font-medium text-slate-700">Vị trí treo $d_2$:</label>
+                <span id="scD2Val" class="font-bold text-[#660000]">15,0 cm</span>
+              </div>
+              <input id="scD2Slider" type="range" min="5.0" max="30.0" step="0.5" value="15.0" class="lab-slider crimson" />
+              <div class="flex justify-between text-[10px] text-slate-400 mt-0.5">
+                <span>5,0 cm</span>
+                <span>17,5 cm</span>
+                <span>30,0 cm</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- =====================================================================
+           CONTROLS GROUP D: MODE 4 (WRENCH / LEVER - CỜ-LÊ & CÁNH TAY ĐÒN)
+           ===================================================================== -->
+      <div id="controlsWrench" class="hidden flex-col gap-3 shrink-0">
+        <!-- Force F and Position r -->
+        <div class="bg-white rounded-xl border border-slate-200/90 shadow-sm p-3.5 shrink-0">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2 mb-2.5">
+            <h3 class="text-xs sm:text-sm font-bold text-[#000080]">
+              Lực Kéo $\vec{F}$ &amp; Vị Trí Cầm Tay $r$
+            </h3>
+            <span class="text-[11px] font-medium px-2 py-0.5 rounded bg-blue-50 text-[#000080]">
+              $M = F \cdot r \sin\alpha = F \cdot d$
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-2.5">
+            <div>
+              <div class="flex justify-between items-center text-xs mb-1">
+                <label for="wrForceSlider" class="font-medium text-slate-700">Độ lớn lực $F$:</label>
+                <span id="wrForceVal" class="font-bold text-[#000080]">80 N</span>
+              </div>
+              <input id="wrForceSlider" type="range" min="10" max="200" step="5" value="80" class="lab-slider" />
+              <div class="flex justify-between text-[10px] text-slate-400 mt-0.5">
+                <span>10 N</span>
+                <span>105 N</span>
+                <span>200 N</span>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex justify-between items-center text-xs mb-1">
+                <label for="wrRadiusSlider" class="font-medium text-slate-700">Khoảng cách đặt lực $r$:</label>
+                <span id="wrRadiusVal" class="font-bold text-[#000080]">20,0 cm</span>
+              </div>
+              <input id="wrRadiusSlider" type="range" min="5.0" max="30.0" step="0.5" value="20.0" class="lab-slider" />
+              <div class="flex justify-between text-[10px] text-slate-400 mt-0.5">
+                <span>5,0 cm</span>
+                <span>17,5 cm</span>
+                <span>30,0 cm</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+            <label for="wrDirSelect" class="text-xs font-medium text-slate-700">Chiều tác dụng lực $\vec{F}$:</label>
+            <select id="wrDirSelect" class="rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-[#1a202c] focus:outline-none focus:ring-2 focus:ring-[#000080]/30">
+              <option value="ccw" selected>Kéo lên — Ngược chiều KĐH (Nới lỏng)</option>
+              <option value="cw">Ấn xuống — Cùng chiều KĐH (Siết chặt)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Angle alpha and Friction Resistance Moment M_can -->
+        <div class="bg-white rounded-xl border border-slate-200/90 shadow-sm p-3.5 shrink-0">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2 mb-2.5">
+            <h3 class="text-xs sm:text-sm font-bold text-[#660000]">
+              Góc Lực $\alpha$ &amp; Mômen Cản Bu-lông $M_{\text{cản}}$
+            </h3>
+            <span id="wrArmBadge" class="text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">
+              $d = 20,0\text{ cm}$
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <div class="flex justify-between items-center text-xs mb-1">
+                <label for="wrAngleSlider" class="font-medium text-slate-700">Góc $\alpha = (\vec{r}, \vec{F})$:</label>
+                <span id="wrAngleVal" class="font-bold text-[#000080]">90° ($\sin\alpha = 1,00$)</span>
+              </div>
+              <input id="wrAngleSlider" type="range" min="15" max="165" step="5" value="90" class="lab-slider" />
+              <div class="flex justify-between text-[10px] text-slate-400 mt-0.5">
+                <span>15°</span>
+                <span>90° (Vuông góc)</span>
+                <span>165°</span>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex justify-between items-center text-xs mb-1">
+                <label for="wrResistSlider" class="font-medium text-slate-700">Mômen cản $M_{\text{cản}}$:</label>
+                <span id="wrResistVal" class="font-bold text-[#660000]">16,0 N·m</span>
+              </div>
+              <input id="wrResistSlider" type="range" min="2" max="40" step="0.5" value="16.0" class="lab-slider crimson" />
+              <div class="flex justify-between text-[10px] text-slate-400 mt-0.5">
+                <span>2 N·m</span>
+                <span>21 N·m</span>
+                <span>40 N·m</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ACTION BUTTONS ROW -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 shrink-0">
+        <button id="autoBalanceBtn" type="button" class="rounded-xl bg-[#000080] hover:bg-[#000066] active:scale-[0.99] text-white font-semibold text-xs py-2.5 px-3 shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer">
+          <span>⚖️</span>
+          <span id="autoBalanceLabel">Cân bằng tự động (Gợi ý)</span>
+        </button>
+
+        <button id="recordDataBtn" type="button" class="rounded-xl bg-emerald-700 hover:bg-emerald-800 active:scale-[0.99] text-white font-semibold text-xs py-2.5 px-3 shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer">
+          <span>📌</span>
+          <span>Ghi nhận số liệu</span>
+        </button>
+
+        <button id="resetBtn" type="button" class="rounded-xl bg-white hover:bg-slate-100 active:scale-[0.99] text-[#1a202c] border border-slate-300 font-semibold text-xs py-2.5 px-3 shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer">
+          <span>↺</span>
+          <span>Đặt lại</span>
+        </button>
+      </div>
+
+      <!-- Toast / Inline Feedback Message (No alert()) -->
+      <div id="toastBanner" class="hidden rounded-xl px-3 py-2 text-xs font-medium border shrink-0 transition-all"></div>
+
+      <!-- CARD 3: Experiment Results ("Kết Quả Thí Nghiệm") -->
+      <div class="bg-white rounded-xl border border-slate-200/90 shadow-sm p-3.5 shrink-0">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-2 mb-2.5">
+          <h3 class="text-xs sm:text-sm font-bold text-[#1a202c]">
+            Kết Quả Thí Nghiệm &amp; Điều Kiện Cân Bằng
+          </h3>
+          <span id="equilibriumPill" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-300">
+            CHƯA CÂN BẰNG
+          </span>
+        </div>
+
+        <!-- Quantitative Readout Grid -->
+        <div class="grid grid-cols-2 gap-2 text-xs mb-2.5">
+          <div class="rounded-lg bg-slate-50 border border-slate-200/80 p-2">
+            <div id="resCard1Label" class="text-[11px] text-slate-500">Độ lớn lực $F_2 = m_2 g$</div>
+            <div id="resF2" class="font-bold text-[#000080] text-sm mt-0.5">1,470 N</div>
+            <div id="resD1Detail" class="text-[11px] text-slate-600 mt-0.5">$d_1 = 12,0\text{ cm} = 0,120\text{ m}$</div>
+          </div>
+
+          <div class="rounded-lg bg-slate-50 border border-slate-200/80 p-2">
+            <div id="resCard2Label" class="text-[11px] text-slate-500">Độ lớn lực $F_1 = m_1 g$</div>
+            <div id="resF1" class="font-bold text-[#660000] text-sm mt-0.5">1,960 N</div>
+            <div id="resD2Detail" class="text-[11px] text-slate-600 mt-0.5">$d_2 = 9,0\text{ cm} = 0,090\text{ m}$</div>
+          </div>
+
+          <div class="rounded-lg bg-blue-50/50 border border-blue-200/70 p-2">
+            <div id="resCard3Label" class="text-[11px] text-[#000080] font-medium">Mômen ngược chiều ($M_2 = F_2 \cdot d_1$)</div>
+            <div id="resM2" class="font-bold text-[#000080] text-sm mt-0.5">0,1764 N·m</div>
+            <div id="resM2Cm" class="text-[11px] text-slate-600 mt-0.5">17,64 N·cm</div>
+          </div>
+
+          <div class="rounded-lg bg-red-50/50 border border-red-200/70 p-2">
+            <div id="resCard4Label" class="text-[11px] text-[#660000] font-medium">Mômen cùng chiều ($M_1 = F_1 \cdot d_2$)</div>
+            <div id="resM1" class="font-bold text-[#660000] text-sm mt-0.5">0,1764 N·m</div>
+            <div id="resM1Cm" class="text-[11px] text-slate-600 mt-0.5">17,64 N·cm</div>
+          </div>
+        </div>
+
+        <!-- Net Moment & Conclusion Box -->
+        <div id="conclusionBox" class="rounded-lg p-2.5 border text-xs leading-relaxed bg-slate-50 border-slate-200">
+          <div class="flex flex-wrap items-center justify-between gap-1 font-semibold text-[#1a202c] mb-1">
+            <span id="resNetMLabel">Tổng mômen hợp lực $\sum M$:</span>
+            <span id="resNetM" class="font-mono text-xs sm:text-sm">0,0000 N·m</span>
+          </div>
+          <p id="conclusionText" class="text-[11px] sm:text-xs text-slate-700">
+            Khi đĩa <strong>cân bằng quay</strong>, tổng mômen lực làm vật quay theo chiều kim đồng hồ bằng tổng mômen lực làm vật quay ngược chiều kim đồng hồ ($M_1 = M_2$ hay $F_1 \cdot d_2 = F_2 \cdot d_1$), do đó $\sum M = 0$ và gia tốc góc $\gamma = 0$.
+          </p>
+        </div>
+      </div>
+
+      <!-- CARD 4: Experiment Log Table ("Bảng Ghi Nhận Khi Cân Bằng") -->
+      <div class="bg-white rounded-xl border border-slate-200/90 shadow-sm p-3.5 shrink-0 mb-1">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-2 mb-2">
+          <h3 class="text-xs sm:text-sm font-bold text-[#1a202c]">
+            Bảng Ghi Nhận Số Liệu Thí Nghiệm
+          </h3>
+          <span id="logCountBadge" class="text-[11px] font-semibold text-slate-500">0 lần ghi</span>
+        </div>
+
+        <div class="overflow-x-auto max-h-40 overflow-y-auto">
+          <table class="w-full text-left border-collapse text-[11px]">
+            <thead>
+              <tr class="border-b border-slate-200 text-slate-600 bg-slate-50">
+                <th class="py-1.5 px-1.5 font-semibold">#</th>
+                <th class="py-1.5 px-1.5 font-semibold">Mô hình</th>
+                <th class="py-1.5 px-1.5 font-semibold">Thông số 1</th>
+                <th class="py-1.5 px-1.5 font-semibold">Thông số 2</th>
+                <th class="py-1.5 px-1.5 font-semibold">Mômen (N·m)</th>
+                <th class="py-1.5 px-1.5 font-semibold">Trạng thái</th>
+              </tr>
+            </thead>
+            <tbody id="logTableBody" class="divide-y divide-slate-100 text-slate-700">
+              <tr id="emptyLogRow">
+                <td colspan="6" class="py-3 px-2 text-center text-slate-400 italic">
+                  Chưa có số liệu ghi nhận. Hãy điều chỉnh và nhấn "Ghi nhận số liệu".
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </aside>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * TRẠNG THÁI MÔ PHỎNG & THAM CHIẾU DOM
+     * =========================================================================
+     */
+    const simState = {
+      mode: 'disk', // 'disk' | 'seesaw' | 'scale' | 'wrench'
+      g: 9.8,
+
+      // Mode 1: Disk
+      m2: 150,       // g (trái - ngược chiều KĐH)
+      d1Cm: 12.0,    // cm
+      m1: 200,       // g (phải - cùng chiều KĐH)
+      d2Cm: 9.0,     // cm
+      theta: 0,      // rad
+      omega: 0,      // rad/s
+
+      // Mode 2: Seesaw
+      ssM1: 40,      // kg
+      ssD1: 1.50,    // m
+      ssM2: 60,      // kg
+      ssD2: 1.00,    // m
+      ssTheta: 0,    // rad
+      ssOmega: 0,    // rad/s
+
+      // Mode 3: Balance Scale
+      scType: 'equal', // 'equal' | 'steelyard'
+      scObjMass: 300,  // g
+      scD1Cm: 15.0,    // cm
+      scStdMass: 300,  // g
+      scD2Cm: 15.0,    // cm
+      scTheta: 0,      // rad
+      scOmega: 0,      // rad/s
+
+      // Mode 4: Wrench
+      wrForce: 80,         // N
+      wrRadiusCm: 20.0,    // cm
+      wrDirection: 'ccw',  // 'ccw' | 'cw'
+      wrAngleDeg: 90,      // deg
+      wrResistNm: 16.0,    // N·m
+      wrTheta: 0,          // rad
+      wrOmega: 0,          // rad/s
+
+      // Interaction & Logs
+      isDragging: false,
+      dragStartAngle: 0,
+      dragStartTheta: 0,
+      records: []
+    };
+
+    const layoutMetrics = {
+      width: 600,
+      height: 450,
+      ox: 240,
+      oy: 200,
+      pxPerCm: 7,
+      pivotX: 300,
+      pivotY: 240,
+      interactRadius: 180
+    };
+
+    const dom = {
+      canvas: document.getElementById('simCanvas'),
+      canvasMainTitle: document.getElementById('canvasMainTitle'),
+      gravitySelect: document.getElementById('gravitySelect'),
+      modeTabBtns: document.querySelectorAll('.mode-tab-btn'),
+      canvasStatusBadge: document.getElementById('canvasStatusBadge'),
+      statusDot: document.getElementById('statusDot'),
+      statusShortText: document.getElementById('statusShortText'),
+      canvasHintText: document.getElementById('canvasHintText'),
+
+      panelModeTitle: document.getElementById('panelModeTitle'),
+      panelModeSubtitle: document.getElementById('panelModeSubtitle'),
+      modeCategoryBadge: document.getElementById('modeCategoryBadge'),
+
+      controlsDisk: document.getElementById('controlsDisk'),
+      controlsSeesaw: document.getElementById('controlsSeesaw'),
+      controlsScale: document.getElementById('controlsScale'),
+      controlsWrench: document.getElementById('controlsWrench'),
+
+      // Disk controls
+      mass2Slider: document.getElementById('mass2Slider'),
+      mass2Val: document.getElementById('mass2Val'),
+      ring2Select: document.getElementById('ring2Select'),
+      d1Badge: document.getElementById('d1Badge'),
+      d1Slider: document.getElementById('d1Slider'),
+      d1SliderVal: document.getElementById('d1SliderVal'),
+
+      mass1Slider: document.getElementById('mass1Slider'),
+      mass1Val: document.getElementById('mass1Val'),
+      ring1Select: document.getElementById('ring1Select'),
+      d2Badge: document.getElementById('d2Badge'),
+      d2Slider: document.getElementById('d2Slider'),
+      d2SliderVal: document.getElementById('d2SliderVal'),
+
+      // Seesaw controls
+      ssMass1Slider: document.getElementById('ssMass1Slider'),
+      ssMass1Val: document.getElementById('ssMass1Val'),
+      ssD1Slider: document.getElementById('ssD1Slider'),
+      ssD1Val: document.getElementById('ssD1Val'),
+      ssMass2Slider: document.getElementById('ssMass2Slider'),
+      ssMass2Val: document.getElementById('ssMass2Val'),
+      ssD2Slider: document.getElementById('ssD2Slider'),
+      ssD2Val: document.getElementById('ssD2Val'),
+
+      // Scale controls
+      scaleTypeSelect: document.getElementById('scaleTypeSelect'),
+      scObjMassSlider: document.getElementById('scObjMassSlider'),
+      scObjMassVal: document.getElementById('scObjMassVal'),
+      scD1Display: document.getElementById('scD1Display'),
+      scStdMassSlider: document.getElementById('scStdMassSlider'),
+      scStdMassVal: document.getElementById('scStdMassVal'),
+      scD2Slider: document.getElementById('scD2Slider'),
+      scD2Val: document.getElementById('scD2Val'),
+
+      // Wrench controls
+      wrForceSlider: document.getElementById('wrForceSlider'),
+      wrForceVal: document.getElementById('wrForceVal'),
+      wrRadiusSlider: document.getElementById('wrRadiusSlider'),
+      wrRadiusVal: document.getElementById('wrRadiusVal'),
+      wrDirSelect: document.getElementById('wrDirSelect'),
+      wrAngleSlider: document.getElementById('wrAngleSlider'),
+      wrAngleVal: document.getElementById('wrAngleVal'),
+      wrResistSlider: document.getElementById('wrResistSlider'),
+      wrResistVal: document.getElementById('wrResistVal'),
+      wrArmBadge: document.getElementById('wrArmBadge'),
+
+      // Action buttons & Toast
+      autoBalanceBtn: document.getElementById('autoBalanceBtn'),
+      autoBalanceLabel: document.getElementById('autoBalanceLabel'),
+      recordDataBtn: document.getElementById('recordDataBtn'),
+      resetBtn: document.getElementById('resetBtn'),
+      toastBanner: document.getElementById('toastBanner'),
+
+      // Results & Table
+      equilibriumPill: document.getElementById('equilibriumPill'),
+      resCard1Label: document.getElementById('resCard1Label'),
+      resF2: document.getElementById('resF2'),
+      resD1Detail: document.getElementById('resD1Detail'),
+      resCard2Label: document.getElementById('resCard2Label'),
+      resF1: document.getElementById('resF1'),
+      resD2Detail: document.getElementById('resD2Detail'),
+      resCard3Label: document.getElementById('resCard3Label'),
+      resM2: document.getElementById('resM2'),
+      resM2Cm: document.getElementById('resM2Cm'),
+      resCard4Label: document.getElementById('resCard4Label'),
+      resM1: document.getElementById('resM1'),
+      resM1Cm: document.getElementById('resM1Cm'),
+      resNetMLabel: document.getElementById('resNetMLabel'),
+      resNetM: document.getElementById('resNetM'),
+      conclusionBox: document.getElementById('conclusionBox'),
+      conclusionText: document.getElementById('conclusionText'),
+      logCountBadge: document.getElementById('logCountBadge'),
+      logTableBody: document.getElementById('logTableBody')
+    };
+
+    const ctx = dom.canvas.getContext('2d');
+
+    function fmtNum(val, decimals = 2) {
+      return Number(val).toFixed(decimals).replace('.', ',');
+    }
+
+    let toastTimeout = null;
+    function showToast(msg, type = 'info') {
+      dom.toastBanner.textContent = msg;
+      dom.toastBanner.className = 'rounded-xl px-3 py-2 text-xs font-medium border shrink-0 transition-all';
+      if (type === 'success') {
+        dom.toastBanner.classList.add('bg-emerald-50', 'text-emerald-900', 'border-emerald-300');
+      } else if (type === 'warn') {
+        dom.toastBanner.classList.add('bg-amber-50', 'text-amber-900', 'border-amber-300');
+      } else {
+        dom.toastBanner.classList.add('bg-blue-50', 'text-blue-900', 'border-blue-300');
+      }
+      dom.toastBanner.classList.remove('hidden');
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        dom.toastBanner.classList.add('hidden');
+      }, 3600);
+    }
+
+    /**
+     * Khởi tạo danh sách chọn vòng đồng tâm (1 đến 8, mỗi vòng 3,0 cm)
+     */
+    function populateRingSelects() {
+      const selects = [dom.ring2Select, dom.ring1Select];
+      selects.forEach((sel) => {
+        sel.innerHTML = '';
+        for (let i = 1; i <= 8; i++) {
+          const r = (i * 3.0).toFixed(1);
+          const opt = document.createElement('option');
+          opt.value = r;
+          opt.textContent = `Vòng ${i} — r = ${fmtNum(r, 1)} cm`;
+          sel.appendChild(opt);
+        }
+        const customOpt = document.createElement('option');
+        customOpt.value = '';
+        customOpt.textContent = 'Tùy chỉnh bằng thanh trượt';
+        sel.appendChild(customOpt);
+      });
+    }
+
+    /**
+     * Tính toán đại lượng vật lý cho chế độ hiện tại
+     */
+    function computeMetrics() {
+      const g = simState.g;
+      if (simState.mode === 'disk') {
+        const F2 = (simState.m2 / 1000) * g;
+        const F1 = (simState.m1 / 1000) * g;
+        const d1 = simState.d1Cm / 100;
+        const d2 = simState.d2Cm / 100;
+        const M2 = F2 * d1; // Ngược chiều KĐH
+        const M1 = F1 * d2; // Cùng chiều KĐH
+        const netM = M1 - M2;
+        const momentEq = Math.abs(netM) < 0.002;
+        const isStopped = Math.abs(simState.omega) < 0.03 && !simState.isDragging;
+        return {
+          F2, F1, d1, d2, M2, M1, netM,
+          momentEq,
+          isBalanced: momentEq && isStopped,
+          omega: simState.omega
+        };
+      } else if (simState.mode === 'seesaw') {
+        const F1 = simState.ssM1 * g; // Trái (ngược KĐH)
+        const F2 = simState.ssM2 * g; // Phải (cùng KĐH)
+        const d1 = simState.ssD1;
+        const d2 = simState.ssD2;
+        const M_ccw = F1 * d1;
+        const M_cw = F2 * d2;
+        const netM = M_cw - M_ccw;
+        const momentEq = Math.abs(netM) < 0.5;
+        const isStopped = Math.abs(simState.ssOmega) < 0.03 && !simState.isDragging;
+        return {
+          F1, F2, d1, d2, M_ccw, M_cw, netM,
+          momentEq,
+          isBalanced: momentEq && isStopped,
+          omega: simState.ssOmega
+        };
+      } else if (simState.mode === 'scale') {
+        const F1 = (simState.scObjMass / 1000) * g;
+        const F2 = (simState.scStdMass / 1000) * g;
+        const d1 = simState.scD1Cm / 100;
+        const d2 = simState.scD2Cm / 100;
+        const M_ccw = F1 * d1;
+        const M_cw = F2 * d2;
+        const netM = M_cw - M_ccw;
+        const momentEq = Math.abs(netM) < 0.002;
+        const isStopped = Math.abs(simState.scOmega) < 0.03 && !simState.isDragging;
+        return {
+          F1, F2, d1, d2, M_ccw, M_cw, netM,
+          momentEq,
+          isBalanced: momentEq && isStopped,
+          omega: simState.scOmega
+        };
+      } else {
+        // Wrench
+        const r = simState.wrRadiusCm / 100;
+        const alphaRad = (simState.wrAngleDeg * Math.PI) / 180;
+        const d = r * Math.sin(alphaRad);
+        const M_pull = simState.wrForce * d;
+        const M_res = simState.wrResistNm;
+        const diff = M_pull - M_res;
+        const isThreshold = Math.abs(diff) <= 0.15;
+        const isTurning = M_pull > M_res + 0.15;
+        return {
+          F: simState.wrForce,
+          r,
+          d,
+          dCm: d * 100,
+          alphaDeg: simState.wrAngleDeg,
+          M_pull,
+          M_res,
+          diff,
+          isThreshold,
+          isTurning,
+          isBalanced: !isTurning && Math.abs(simState.wrOmega) < 0.03,
+          omega: simState.wrOmega
+        };
+      }
+    }
+
+    /**
+     * Bước cập nhật động lực học góc
+     */
+    function stepPhysics(dt) {
+      if (simState.mode === 'disk') {
+        if (simState.isDragging) return;
+        const m = computeMetrics();
+        const I = 0.035;
+        const damping = 0.16;
+        const alpha = (m.netM - damping * simState.omega) / I;
+        simState.omega += alpha * dt;
+        simState.theta += simState.omega * dt;
+
+        const maxTheta = 0.52;
+        if (simState.theta > maxTheta) {
+          simState.theta = maxTheta;
+          if (simState.omega > 0) simState.omega = 0;
+        } else if (simState.theta < -maxTheta) {
+          simState.theta = -maxTheta;
+          if (simState.omega < 0) simState.omega = 0;
+        }
+        if (m.momentEq && Math.abs(simState.omega) < 0.008) {
+          simState.omega = 0;
+        }
+      } else if (simState.mode === 'seesaw') {
+        if (simState.isDragging) return;
+        const m = computeMetrics();
+        // Momen hồi phục nhẹ từ trọng tâm ván để dao động tự nhiên quanh vị trí cân bằng
+        const kRestore = 320;
+        const damping = 180;
+        const I = 110;
+        const netTorque = m.netM - kRestore * Math.sin(simState.ssTheta) - damping * simState.ssOmega;
+        simState.ssOmega += (netTorque / I) * dt;
+        simState.ssTheta += simState.ssOmega * dt;
+
+        const maxTilt = 0.34;
+        if (simState.ssTheta > maxTilt) {
+          simState.ssTheta = maxTilt;
+          if (simState.ssOmega > 0) simState.ssOmega = 0;
+        } else if (simState.ssTheta < -maxTilt) {
+          simState.ssTheta = -maxTilt;
+          if (simState.ssOmega < 0) simState.ssOmega = 0;
+        }
+        if (m.momentEq && Math.abs(simState.ssTheta) < 0.004 && Math.abs(simState.ssOmega) < 0.01) {
+          simState.ssTheta = 0;
+          simState.ssOmega = 0;
+        }
+      } else if (simState.mode === 'scale') {
+        if (simState.isDragging) return;
+        const m = computeMetrics();
+        const kRestore = 0.95;
+        const damping = 0.25;
+        const I = 0.045;
+        const netTorque = m.netM - kRestore * Math.sin(simState.scTheta) - damping * simState.scOmega;
+        simState.scOmega += (netTorque / I) * dt;
+        simState.scTheta += simState.scOmega * dt;
+
+        const maxTilt = 0.32;
+        if (simState.scTheta > maxTilt) {
+          simState.scTheta = maxTilt;
+          if (simState.scOmega > 0) simState.scOmega = 0;
+        } else if (simState.scTheta < -maxTilt) {
+          simState.scTheta = -maxTilt;
+          if (simState.scOmega < 0) simState.scOmega = 0;
+        }
+        if (m.momentEq && Math.abs(simState.scTheta) < 0.004 && Math.abs(simState.scOmega) < 0.01) {
+          simState.scTheta = 0;
+          simState.scOmega = 0;
+        }
+      } else {
+        // Wrench: sử dụng tích có hướng 2D đồng nhất với hướng mũi tên lực
+        const m = computeMetrics();
+        const dirSign = simState.wrDirection === 'cw' ? 1 : -1;
+        if (m.isTurning) {
+          const excess = m.M_pull - m.M_res;
+          const targetOmega = dirSign * Math.min(2.4, 0.25 + excess * 0.11);
+          simState.wrOmega += (targetOmega - simState.wrOmega) * Math.min(1, dt * 8);
+          simState.wrTheta += simState.wrOmega * dt;
+        } else {
+          simState.wrOmega *= Math.max(0, 1 - dt * 12);
+          if (Math.abs(simState.wrOmega) < 0.005) simState.wrOmega = 0;
+        }
+      }
+    }
+
+    /**
+     * =========================================================================
+     * VẼ MÔ PHỎNG TRÊN CANVAS CHO TỪNG CHẾ ĐỘ
+     * =========================================================================
+     */
+    function drawArrow(x1, y1, x2, y2, color, lineWidth = 2.5, headLen = 9) {
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const len = Math.hypot(dx, dy);
+      if (len < 1) return;
+      const angle = Math.atan2(dy, dx);
+
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = lineWidth;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - headLen * Math.cos(angle - Math.PI / 6), y2 - headLen * Math.sin(angle - Math.PI / 6));
+      ctx.lineTo(x2 - headLen * Math.cos(angle + Math.PI / 6), y2 - headLen * Math.sin(angle + Math.PI / 6));
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawWeightStack(cx, topY, massVal, unitLabel, fillHex, strokeHex, textColor) {
+      const count = Math.max(1, Math.min(5, Math.round(massVal / (unitLabel === 'kg' ? 20 : 100))));
+      const w = 32;
+      const h = 11;
+      ctx.save();
+      for (let i = 0; i < count; i++) {
+        const y = topY + i * (h + 2);
+        ctx.fillStyle = fillHex;
+        ctx.strokeStyle = strokeHex;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.roundRect(cx - w / 2, y, w, h, 3);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.fillStyle = textColor;
+      ctx.font = 'bold 11px Inter, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`${massVal}${unitLabel}`, cx + w / 2 + 6, topY + (count * (h + 2)) / 2);
+      ctx.restore();
+    }
+
+    function drawDiskScene() {
+      const { width, height, ox, oy, pxPerCm } = layoutMetrics;
+      const maxR = 24 * pxPerCm;
+      const baseY = Math.min(height - 26, oy + maxR + 54);
+
+      // Floor & wooden stand
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(0, baseY + 12, width, height - baseY);
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(0, baseY + 12);
+      ctx.lineTo(width, baseY + 12);
+      ctx.stroke();
+
+      // Main vertical post & right pulley post
+      const rightPostX = Math.min(width - 42, ox + maxR + 36);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 1.6;
+      ctx.fillRect(ox - 6, oy, 12, baseY - oy);
+      ctx.strokeRect(ox - 6, oy, 12, baseY - oy);
+
+      const postTopY = Math.max(36, oy - maxR + 12);
+      ctx.fillRect(rightPostX - 5, postTopY, 10, baseY - postTopY);
+      ctx.strokeRect(rightPostX - 5, postTopY, 10, baseY - postTopY);
+
+      // Wooden base
+      const woodGrad = ctx.createLinearGradient(0, baseY, 0, baseY + 12);
+      woodGrad.addColorStop(0, '#d99b52');
+      woodGrad.addColorStop(1, '#a66a2c');
+      ctx.fillStyle = woodGrad;
+      ctx.strokeStyle = '#6b4218';
+      ctx.beginPath();
+      ctx.roundRect(Math.max(12, ox - maxR - 28), baseY, Math.min(width - 24, maxR * 2 + 95), 12, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      // Concentric Disk
+      ctx.save();
+      ctx.translate(ox, oy);
+      ctx.rotate(simState.theta);
+
+      ctx.fillStyle = '#e6f0fa';
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(0, 0, maxR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Radial reference lines
+      ctx.strokeStyle = 'rgba(100, 116, 139, 0.28)';
+      ctx.lineWidth = 1;
+      for (let a = 0; a < 6; a++) {
+        const ang = (a * Math.PI) / 6;
+        ctx.beginPath();
+        ctx.moveTo(-maxR * Math.cos(ang), -maxR * Math.sin(ang));
+        ctx.lineTo(maxR * Math.cos(ang), maxR * Math.sin(ang));
+        ctx.stroke();
+      }
+
+      // 8 concentric rings (every 3 cm)
+      for (let i = 1; i <= 8; i++) {
+        const r = i * 3 * pxPerCm;
+        ctx.strokeStyle = i === 8 ? '#334155' : 'rgba(71, 85, 105, 0.45)';
+        ctx.lineWidth = i === 8 ? 2 : 1;
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Highlight active d1 & d2 circles
+      ctx.strokeStyle = '#000080';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, simState.d1Cm * pxPerCm, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#660000';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, simState.d2Cm * pxPerCm, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.restore();
+
+      // Ruler below disk
+      const rulerY = oy + maxR + 14;
+      const rulerHalfW = 25.5 * pxPerCm;
+      ctx.fillStyle = '#fef08a';
+      ctx.strokeStyle = '#854d0e';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.roundRect(ox - rulerHalfW, rulerY, rulerHalfW * 2, 18, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#422006';
+      ctx.font = '9px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      for (let cm = -24; cm <= 24; cm += 2) {
+        const tx = ox + cm * pxPerCm;
+        const isMajor = cm % 6 === 0;
+        ctx.beginPath();
+        ctx.moveTo(tx, rulerY);
+        ctx.lineTo(tx, rulerY + (isMajor ? 7 : 4));
+        ctx.stroke();
+        if (isMajor) {
+          ctx.fillText(Math.abs(cm).toString(), tx, rulerY + 15);
+        }
+      }
+
+      // Left Force F2 (vertical string at x = ox - d1)
+      const r1Px = simState.d1Cm * pxPerCm;
+      const pin2Angle = Math.PI + 0.35 + simState.theta;
+      const pin2X = ox + r1Px * Math.cos(pin2Angle);
+      const pin2Y = oy + r1Px * Math.sin(pin2Angle);
+      const string2X = ox - r1Px;
+      const weight2TopY = Math.min(rulerY - 34, oy + maxR * 0.55 + simState.theta * 35);
+
+      ctx.strokeStyle = '#000080';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(pin2X, pin2Y);
+      ctx.lineTo(string2X, oy);
+      ctx.lineTo(string2X, weight2TopY);
+      ctx.stroke();
+
+      // Lever arm d1 dashed line
+      ctx.save();
+      ctx.setLineDash([4, 3]);
+      ctx.strokeStyle = '#000080';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(ox, oy);
+      ctx.lineTo(string2X, oy);
+      ctx.stroke();
+      ctx.restore();
+
+      // Right angle symbol for d1
+      ctx.strokeStyle = '#000080';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(string2X, oy - 7, 7, 7);
+
+      // Pin 2 dot & F2 arrow
+      ctx.fillStyle = '#000080';
+      ctx.beginPath();
+      ctx.arc(pin2X, pin2Y, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      drawArrow(string2X, oy - 28, string2X, oy + 18, '#000080', 2.4, 8);
+      ctx.fillStyle = '#000080';
+      ctx.font = 'bold 12px Inter, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText('F₂', string2X - 8, oy - 6);
+      ctx.textAlign = 'center';
+      ctx.fillText(`d₁ = ${fmtNum(simState.d1Cm, 1)} cm`, (ox + string2X) / 2, oy - 10);
+
+      drawWeightStack(string2X, weight2TopY, simState.m2, 'g', '#93c5fd', '#1e3a8a', '#000080');
+
+      // Right Force F1 (over pulley on right post)
+      const pulleyX = rightPostX - 14;
+      const pulleyY = oy + 32;
+      const r2Px = simState.d2Cm * pxPerCm;
+      const distOP = Math.hypot(pulleyX - ox, pulleyY - oy);
+      const baseAngleOP = Math.atan2(pulleyY - oy, pulleyX - ox);
+      const cosAlpha = Math.min(0.96, r2Px / Math.max(r2Px + 4, distOP));
+      const tangentAngle = baseAngleOP - Math.acos(cosAlpha);
+
+      const pin1X = ox + r2Px * Math.cos(tangentAngle);
+      const pin1Y = oy + r2Px * Math.sin(tangentAngle);
+
+      // Lever arm d2 dashed line
+      ctx.save();
+      ctx.setLineDash([4, 3]);
+      ctx.strokeStyle = '#660000';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(ox, oy);
+      ctx.lineTo(pin1X, pin1Y);
+      ctx.stroke();
+      ctx.restore();
+
+      // String from pin1 to pulley and down to m1
+      const weight1TopY = Math.min(baseY - 40, pulleyY + 46 - simState.theta * 35);
+      ctx.strokeStyle = '#660000';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(pin1X, pin1Y);
+      ctx.lineTo(pulleyX, pulleyY - 10);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(pulleyX + 10, pulleyY);
+      ctx.lineTo(pulleyX + 10, weight1TopY);
+      ctx.stroke();
+
+      // Guide pulley wheel
+      ctx.fillStyle = '#f8fafc';
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(pulleyX, pulleyY, 11, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#334155';
+      ctx.beginPath();
+      ctx.arc(pulleyX, pulleyY, 3, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Pin 1 dot & F1 arrow
+      ctx.fillStyle = '#660000';
+      ctx.beginPath();
+      ctx.arc(pin1X, pin1Y, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      const f1MidX = pin1X + (pulleyX - pin1X) * 0.36;
+      const f1MidY = pin1Y + (pulleyY - 10 - pin1Y) * 0.36;
+      drawArrow(pin1X, pin1Y, f1MidX, f1MidY, '#660000', 2.4, 8);
+
+      ctx.fillStyle = '#660000';
+      ctx.font = 'bold 12px Inter, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('F₁', f1MidX + 4, f1MidY - 8);
+      ctx.textAlign = 'center';
+      ctx.fillText(`d₂ = ${fmtNum(simState.d2Cm, 1)} cm`, (ox + pin1X) / 2 - 4, (oy + pin1Y) / 2 + 14);
+
+      drawWeightStack(pulleyX + 10, weight1TopY, simState.m1, 'g', '#fca5a5', '#7f1d1d', '#660000');
+
+      // Center Pivot O
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.arc(ox, oy, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#1a202c';
+      ctx.font = 'bold 13px Inter, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('O', ox + 8, oy + 14);
+    }
+
+    function drawSeesawScene() {
+      const { width, height } = layoutMetrics;
+      const cx = width * 0.5;
+      const groundY = height - 42;
+      const pivotY = groundY - 78;
+      layoutMetrics.pivotX = cx;
+      layoutMetrics.pivotY = pivotY;
+      layoutMetrics.interactRadius = Math.min(width * 0.44, 240);
+
+      // Ground
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(0, groundY, width, height - groundY);
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(0, groundY);
+      ctx.lineTo(width, groundY);
+      ctx.stroke();
+
+      // Fulcrum triangle
+      ctx.fillStyle = '#475569';
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(cx, pivotY);
+      ctx.lineTo(cx - 28, groundY);
+      ctx.lineTo(cx + 28, groundY);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      const maxHalfLen = Math.min(width * 0.42, 220);
+      const pxPerM = maxHalfLen / 2.1;
+
+      ctx.save();
+      ctx.translate(cx, pivotY);
+      ctx.rotate(simState.ssTheta);
+
+      // Seesaw plank
+      ctx.fillStyle = '#d97706';
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(-maxHalfLen, -7, maxHalfLen * 2, 14, 5);
+      ctx.fill();
+      ctx.stroke();
+
+      // Scale ticks every 0.25m
+      ctx.strokeStyle = '#fef3c7';
+      ctx.lineWidth = 1.2;
+      for (let d = -2.0; d <= 2.01; d += 0.25) {
+        const tx = d * pxPerM;
+        ctx.beginPath();
+        ctx.moveTo(tx, -7);
+        ctx.lineTo(tx, 0);
+        ctx.stroke();
+      }
+
+      // Left mass block m1
+      const x1 = -simState.ssD1 * pxPerM;
+      const size1 = 26 + (simState.ssM1 / 100) * 20;
+      ctx.fillStyle = '#2563eb';
+      ctx.strokeStyle = '#000080';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(x1 - size1 / 2, -7 - size1, size1, size1, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 11px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`${simState.ssM1}kg`, x1, -7 - size1 / 2);
+
+      // Right mass block m2
+      const x2 = simState.ssD2 * pxPerM;
+      const size2 = 26 + (simState.ssM2 / 100) * 20;
+      ctx.fillStyle = '#dc2626';
+      ctx.strokeStyle = '#660000';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(x2 - size2 / 2, -7 - size2, size2, size2, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(`${simState.ssM2}kg`, x2, -7 - size2 / 2);
+
+      // Distance labels on plank
+      ctx.fillStyle = '#000080';
+      ctx.font = 'bold 11px Inter, sans-serif';
+      ctx.fillText(`d₁ = ${fmtNum(simState.ssD1, 2)} m`, x1 / 2, 22);
+      ctx.fillStyle = '#660000';
+      ctx.fillText(`d₂ = ${fmtNum(simState.ssD2, 2)} m`, x2 / 2, 22);
+
+      ctx.restore();
+
+      // Gravity force vectors in world frame
+      const wx1 = cx - simState.ssD1 * pxPerM * Math.cos(simState.ssTheta);
+      const wy1 = pivotY - simState.ssD1 * pxPerM * Math.sin(simState.ssTheta);
+      drawArrow(wx1, wy1 + 6, wx1, wy1 + 48, '#000080', 2.5, 8);
+
+      const wx2 = cx + simState.ssD2 * pxPerM * Math.cos(simState.ssTheta);
+      const wy2 = pivotY + simState.ssD2 * pxPerM * Math.sin(simState.ssTheta);
+      drawArrow(wx2, wy2 + 6, wx2, wy2 + 48, '#660000', 2.5, 8);
+
+      // Pivot pin
+      ctx.fillStyle = '#f8fafc';
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(cx, pivotY, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    function drawScaleScene() {
+      const { width, height } = layoutMetrics;
+      const cx = width * 0.5;
+      const baseY = height - 38;
+      const pivotY = baseY - 145;
+      layoutMetrics.pivotX = cx;
+      layoutMetrics.pivotY = pivotY;
+      layoutMetrics.interactRadius = Math.min(width * 0.44, 240);
+
+      // Base & central pillar
+      ctx.fillStyle = '#334155';
+      ctx.beginPath();
+      ctx.roundRect(cx - 65, baseY, 130, 14, 5);
+      ctx.fill();
+
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(cx - 6, pivotY, 12, baseY - pivotY);
+
+      // Scale dial arc for pointer
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(cx, pivotY, 55, Math.PI * 0.35, Math.PI * 0.65);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(cx, pivotY + 50);
+      ctx.lineTo(cx, pivotY + 62);
+      ctx.stroke();
+
+      const maxCm = simState.scType === 'equal' ? 18 : 32;
+      const pxPerCm = Math.min(width * 0.40, 210) / maxCm;
+      const leftLen = simState.scD1Cm * pxPerCm;
+      const rightLen = (simState.scType === 'equal' ? 15 : 30) * pxPerCm;
+      const activeRightX = simState.scD2Cm * pxPerCm;
+
+      ctx.save();
+      ctx.translate(cx, pivotY);
+      ctx.rotate(simState.scTheta);
+
+      // Balance beam
+      ctx.fillStyle = '#cbd5e1';
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(-leftLen - 12, -6, leftLen + rightLen + 24, 12, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      // Pointer needle downward
+      ctx.strokeStyle = '#dc2626';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, 56);
+      ctx.stroke();
+
+      // Ticks on right arm
+      ctx.fillStyle = '#1e293b';
+      ctx.font = '9px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      for (let cm = 5; cm <= (simState.scType === 'equal' ? 15 : 30); cm += 5) {
+        const tx = cm * pxPerCm;
+        ctx.beginPath();
+        ctx.moveTo(tx, -6);
+        ctx.lineTo(tx, 1);
+        ctx.stroke();
+        ctx.fillText(`${cm}`, tx, -10);
+      }
+
+      ctx.restore();
+
+      // Left pan hanging vertically
+      const lx = cx - leftLen * Math.cos(simState.scTheta);
+      const ly = pivotY - leftLen * Math.sin(simState.scTheta);
+      const panDrop = 62;
+      ctx.strokeStyle = '#000080';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(lx, ly);
+      ctx.lineTo(lx - 24, ly + panDrop);
+      ctx.moveTo(lx, ly);
+      ctx.lineTo(lx + 24, ly + panDrop);
+      ctx.stroke();
+
+      ctx.fillStyle = '#93c5fd';
+      ctx.strokeStyle = '#000080';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(lx - 30, ly + panDrop, 60, 8, 3);
+      ctx.fill();
+      ctx.stroke();
+
+      // Object block on left pan
+      ctx.fillStyle = '#1d4ed8';
+      ctx.beginPath();
+      ctx.roundRect(lx - 20, ly + panDrop - 24, 40, 24, 4);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 10px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`${simState.scObjMass}g`, lx, ly + panDrop - 9);
+
+      // Right counterweight hanging vertically at d2
+      const rx = cx + activeRightX * Math.cos(simState.scTheta);
+      const ry = pivotY + activeRightX * Math.sin(simState.scTheta);
+      ctx.strokeStyle = '#660000';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(rx, ry);
+      ctx.lineTo(rx, ry + panDrop);
+      ctx.stroke();
+
+      drawWeightStack(rx, ry + panDrop, simState.scStdMass, 'g', '#fca5a5', '#7f1d1d', '#660000');
+
+      // Labels for d1 and d2
+      ctx.fillStyle = '#000080';
+      ctx.font = 'bold 11px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`d₁ = ${fmtNum(simState.scD1Cm, 1)} cm`, (cx + lx) / 2, pivotY - 22);
+      ctx.fillStyle = '#660000';
+      ctx.fillText(`d₂ = ${fmtNum(simState.scD2Cm, 1)} cm`, (cx + rx) / 2, pivotY - 22);
+
+      // Center pivot
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.arc(cx, pivotY, 6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function drawWrenchScene() {
+      const { width, height } = layoutMetrics;
+      const bx = width * 0.30;
+      const by = height * 0.56;
+      const pxPerCm = Math.min(width * 0.50, 260) / 31;
+
+      // Grid background hint
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+      ctx.lineWidth = 1;
+      for (let gx = 40; gx < width; gx += 40) {
+        ctx.beginPath();
+        ctx.moveTo(gx, 20);
+        ctx.lineTo(gx, height - 20);
+        ctx.stroke();
+      }
+
+      const handleLen = 30 * pxPerCm;
+      const rPx = simState.wrRadiusCm * pxPerCm;
+      const theta = simState.wrTheta;
+
+      // Wrench body rotated by wrTheta
+      ctx.save();
+      ctx.translate(bx, by);
+      ctx.rotate(theta);
+
+      // Handle shaft
+      const grad = ctx.createLinearGradient(0, -10, 0, 10);
+      grad.addColorStop(0, '#cbd5e1');
+      grad.addColorStop(0.5, '#f8fafc');
+      grad.addColorStop(1, '#94a3b8');
+      ctx.fillStyle = grad;
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(14, -9, handleLen, 18, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      // Wrench jaw head
+      ctx.fillStyle = '#cbd5e1';
+      ctx.beginPath();
+      ctx.arc(0, 0, 24, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Scale ticks along handle (5..30 cm)
+      ctx.fillStyle = '#334155';
+      ctx.font = '9px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      for (let cm = 5; cm <= 30; cm += 5) {
+        const tx = cm * pxPerCm;
+        ctx.beginPath();
+        ctx.moveTo(tx, -9);
+        ctx.lineTo(tx, -2);
+        ctx.stroke();
+        ctx.fillText(`${cm}`, tx, 4);
+      }
+      ctx.restore();
+
+      // Hex bolt at (bx, by)
+      ctx.save();
+      ctx.translate(bx, by);
+      ctx.rotate(theta);
+      ctx.fillStyle = '#475569';
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const a = (i * Math.PI) / 3;
+        const vx = 13 * Math.cos(a);
+        const vy = 13 * Math.sin(a);
+        if (i === 0) ctx.moveTo(vx, vy);
+        else ctx.lineTo(vx, vy);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      // Force application point P at distance r along handle
+      const px = bx + rPx * Math.cos(theta);
+      const py = by + rPx * Math.sin(theta);
+
+      // Force vector direction:
+      // In canvas coords (+x right, +y down), handle unit vector u_r = (cos theta, sin theta).
+      // Rotating u_r by -alpha gives upward/CCW pull (r_x F_y - r_y F_x < 0 -> theta decreases = CCW).
+      // Rotating u_r by +alpha gives downward/CW push (r_x F_y - r_y F_x > 0 -> theta increases = CW).
+      const alphaRad = (simState.wrAngleDeg * Math.PI) / 180;
+      const forceAngle = simState.wrDirection === 'cw' ? theta + alphaRad : theta - alphaRad;
+      const fLen = 48 + (simState.wrForce / 200) * 44;
+      const fx = px + fLen * Math.cos(forceAngle);
+      const fy = py + fLen * Math.sin(forceAngle);
+
+      // Line of action of Force F (extended dashed line)
+      const ux = Math.cos(forceAngle);
+      const uy = Math.sin(forceAngle);
+      ctx.save();
+      ctx.setLineDash([5, 4]);
+      ctx.strokeStyle = 'rgba(0, 0, 128, 0.45)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(px - ux * 160, py - uy * 160);
+      ctx.lineTo(px + ux * 160, py + uy * 160);
+      ctx.stroke();
+      ctx.restore();
+
+      // Perpendicular projection H from bolt O=(bx,by) onto line of action
+      const proj = (bx - px) * ux + (by - py) * uy;
+      const hx = px + proj * ux;
+      const hy = py + proj * uy;
+
+      // Lever arm d segment (O -> H)
+      ctx.save();
+      ctx.setLineDash([4, 3]);
+      ctx.strokeStyle = '#059669';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(bx, by);
+      ctx.lineTo(hx, hy);
+      ctx.stroke();
+      ctx.restore();
+
+      // Right angle marker at H
+      const dLen = Math.hypot(hx - bx, hy - by);
+      if (dLen > 8) {
+        const dxU = (hx - bx) / dLen;
+        const dyU = (hy - by) / dLen;
+        const s = 7;
+        ctx.strokeStyle = '#059669';
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(hx - dxU * s, hy - dyU * s);
+        ctx.lineTo(hx - dxU * s + ux * s, hy - dyU * s + uy * s);
+        ctx.lineTo(hx + ux * s, hy + uy * s);
+        ctx.stroke();
+      }
+
+      // Draw Force arrow F
+      drawArrow(px, py, fx, fy, '#000080', 3, 10);
+
+      // Force application dot P
+      ctx.fillStyle = '#000080';
+      ctx.beginPath();
+      ctx.arc(px, py, 5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Curved torque direction indicator around bolt O
+      ctx.save();
+      ctx.strokeStyle = '#660000';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      if (simState.wrDirection === 'ccw') {
+        ctx.arc(bx, by, 34, -0.3, -1.7, true);
+      } else {
+        ctx.arc(bx, by, 34, 0.3, 1.7, false);
+      }
+      ctx.stroke();
+      ctx.restore();
+
+      // Labels
+      ctx.fillStyle = '#000080';
+      ctx.font = 'bold 12px Inter, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(`F = ${simState.wrForce} N (α = ${simState.wrAngleDeg}°)`, fx + 8, fy);
+
+      ctx.fillStyle = '#059669';
+      ctx.fillText(`d = r·sinα = ${fmtNum(simState.wrRadiusCm * Math.sin(alphaRad), 1)} cm`, (bx + hx) / 2 - 20, (by + hy) / 2 - 10);
+
+      ctx.fillStyle = '#1e293b';
+      ctx.fillText(`O (Bu-lông)`, bx - 24, by + 36);
+    }
+
+    function drawSimulation() {
+      ctx.clearRect(0, 0, layoutMetrics.width, layoutMetrics.height);
+      if (simState.mode === 'disk') {
+        drawDiskScene();
+      } else if (simState.mode === 'seesaw') {
+        drawSeesawScene();
+      } else if (simState.mode === 'scale') {
+        drawScaleScene();
+      } else {
+        drawWrenchScene();
+      }
+    }
+
+    /**
+     * =========================================================================
+     * ĐỒNG BỘ GIAO DIỆN & CÁC HÀNH ĐỘNG ĐIỀU KHIỂN
+     * =========================================================================
+     */
+    function syncUI() {
+      const m = computeMetrics();
+
+      if (simState.mode === 'disk') {
+        dom.mass2Val.textContent = `${simState.m2} g`;
+        dom.d1Badge.textContent = `${fmtNum(simState.d1Cm, 1)} cm`;
+        dom.d1SliderVal.textContent = `${fmtNum(simState.d1Cm, 1)} cm (${fmtNum(simState.d1Cm / 100, 3)} m)`;
+        dom.d1Slider.value = simState.d1Cm;
+        dom.mass2Slider.value = simState.m2;
+        const r2Match = (simState.d1Cm % 3 === 0 && simState.d1Cm >= 3 && simState.d1Cm <= 24) ? simState.d1Cm.toFixed(1) : '';
+        dom.ring2Select.value = r2Match;
+
+        dom.mass1Val.textContent = `${simState.m1} g`;
+        dom.d2Badge.textContent = `${fmtNum(simState.d2Cm, 1)} cm`;
+        dom.d2SliderVal.textContent = `${fmtNum(simState.d2Cm, 1)} cm (${fmtNum(simState.d2Cm / 100, 3)} m)`;
+        dom.d2Slider.value = simState.d2Cm;
+        dom.mass1Slider.value = simState.m1;
+        const r1Match = (simState.d2Cm % 3 === 0 && simState.d2Cm >= 3 && simState.d2Cm <= 24) ? simState.d2Cm.toFixed(1) : '';
+        dom.ring1Select.value = r1Match;
+
+        dom.resCard1Label.textContent = 'Độ lớn lực F₂ = m₂g';
+        dom.resF2.textContent = `${fmtNum(m.F2, 3)} N`;
+        dom.resD1Detail.textContent = `d₁ = ${fmtNum(simState.d1Cm, 1)} cm = ${fmtNum(m.d1, 3)} m`;
+
+        dom.resCard2Label.textContent = 'Độ lớn lực F₁ = m₁g';
+        dom.resF1.textContent = `${fmtNum(m.F1, 3)} N`;
+        dom.resD2Detail.textContent = `d₂ = ${fmtNum(simState.d2Cm, 1)} cm = ${fmtNum(m.d2, 3)} m`;
+
+        dom.resCard3Label.textContent = 'Mômen ngược chiều (M₂ = F₂·d₁)';
+        dom.resM2.textContent = `${fmtNum(m.M2, 4)} N·m`;
+        dom.resM2Cm.textContent = `${fmtNum(m.M2 * 100, 2)} N·cm`;
+
+        dom.resCard4Label.textContent = 'Mômen cùng chiều (M₁ = F₁·d₂)';
+        dom.resM1.textContent = `${fmtNum(m.M1, 4)} N·m`;
+        dom.resM1Cm.textContent = `${fmtNum(m.M1 * 100, 2)} N·cm`;
+
+        dom.resNetMLabel.textContent = 'Tổng mômen hợp lực ∑M = M₁ − M₂:';
+        dom.resNetM.textContent = `${m.netM >= 0 ? '+' : ''}${fmtNum(m.netM, 4)} N·m (ω = ${fmtNum(m.omega, 2)} rad/s)`;
+
+        updateStatusBadges(
+          m.isBalanced,
+          m.momentEq,
+          m.isBalanced
+            ? `ĐÃ CÂN BẰNG: M₁ ≈ M₂ (${fmtNum(m.M1, 3)} N·m) | ω = 0`
+            : m.momentEq
+              ? `Mômen cân bằng — Đĩa đang quay chậm dần (ω = ${fmtNum(m.omega, 2)} rad/s)`
+              : m.netM > 0
+                ? `M₁ > M₂ — Quay cùng chiều KĐH (ω = ${fmtNum(m.omega, 2)} rad/s)`
+                : `M₂ > M₁ — Quay ngược chiều KĐH (ω = ${fmtNum(m.omega, 2)} rad/s)`,
+          `Khi đĩa <strong>cân bằng quay</strong>, tổng mômen lực làm vật quay theo chiều kim đồng hồ bằng tổng mômen lực làm vật quay ngược chiều kim đồng hồ (M₁ = M₂ hay F₁·d₂ = F₂·d₁) và vận tốc góc ω = 0.`
+        );
+      } else if (simState.mode === 'seesaw') {
+        dom.ssMass1Val.textContent = `${simState.ssM1} kg`;
+        dom.ssD1Val.textContent = `${fmtNum(simState.ssD1, 2)} m`;
+        dom.ssMass2Val.textContent = `${simState.ssM2} kg`;
+        dom.ssD2Val.textContent = `${fmtNum(simState.ssD2, 2)} m`;
+
+        dom.resCard1Label.textContent = 'Trọng lực bên trái P₁ = m₁g';
+        dom.resF2.textContent = `${fmtNum(m.F1, 1)} N`;
+        dom.resD1Detail.textContent = `Khoảng cách d₁ = ${fmtNum(m.d1, 2)} m`;
+
+        dom.resCard2Label.textContent = 'Trọng lực bên phải P₂ = m₂g';
+        dom.resF1.textContent = `${fmtNum(m.F2, 1)} N`;
+        dom.resD2Detail.textContent = `Khoảng cách d₂ = ${fmtNum(m.d2, 2)} m`;
+
+        dom.resCard3Label.textContent = 'Mômen bên trái (M₁ = P₁·d₁)';
+        dom.resM2.textContent = `${fmtNum(m.M_ccw, 2)} N·m`;
+        dom.resM2Cm.textContent = `m₁·d₁ = ${fmtNum(simState.ssM1 * simState.ssD1, 2)} kg·m`;
+
+        dom.resCard4Label.textContent = 'Mômen bên phải (M₂ = P₂·d₂)';
+        dom.resM1.textContent = `${fmtNum(m.M_cw, 2)} N·m`;
+        dom.resM1Cm.textContent = `m₂·d₂ = ${fmtNum(simState.ssM2 * simState.ssD2, 2)} kg·m`;
+
+        dom.resNetMLabel.textContent = 'Chênh lệch mômen ∑M:';
+        dom.resNetM.textContent = `${m.netM >= 0 ? '+' : ''}${fmtNum(m.netM, 2)} N·m`;
+
+        updateStatusBadges(
+          m.isBalanced,
+          m.momentEq,
+          m.isBalanced
+            ? `BẬP BÊNH CÂN BẰNG: m₁·d₁ = m₂·d₂ (${fmtNum(m.M_ccw, 1)} N·m)`
+            : m.netM > 0
+              ? `Nghiêng sang phải (M₂ > M₁)`
+              : `Nghiêng sang trái (M₁ > M₂)`,
+          `Bập bênh cân bằng nằm ngang khi <strong>m₁·d₁ = m₂·d₂</strong>. Người nặng hơn phải ngồi gần trục quay hơn để cân bằng với người nhẹ hơn ngồi xa trục.`
+        );
+      } else if (simState.mode === 'scale') {
+        dom.scObjMassVal.textContent = `${simState.scObjMass} g`;
+        dom.scD1Display.textContent = `d₁ = ${fmtNum(simState.scD1Cm, 1)} cm`;
+        dom.scStdMassVal.textContent = `${simState.scStdMass} g`;
+        dom.scD2Val.textContent = `${fmtNum(simState.scD2Cm, 1)} cm`;
+        dom.scD2Slider.disabled = simState.scType === 'equal';
+
+        dom.resCard1Label.textContent = 'Trọng lực vật cần cân P₁';
+        dom.resF2.textContent = `${fmtNum(m.F1, 3)} N`;
+        dom.resD1Detail.textContent = `Cánh tay đòn d₁ = ${fmtNum(simState.scD1Cm, 1)} cm`;
+
+        dom.resCard2Label.textContent = 'Trọng lực quả cân P₂';
+        dom.resF1.textContent = `${fmtNum(m.F2, 3)} N`;
+        dom.resD2Detail.textContent = `Cánh tay đòn d₂ = ${fmtNum(simState.scD2Cm, 1)} cm`;
+
+        dom.resCard3Label.textContent = 'Mômen bên vật cân (M₁)';
+        dom.resM2.textContent = `${fmtNum(m.M_ccw, 4)} N·m`;
+        dom.resM2Cm.textContent = `${fmtNum(m.M_ccw * 100, 2)} N·cm`;
+
+        dom.resCard4Label.textContent = 'Mômen quả cân chuẩn (M₂)';
+        dom.resM1.textContent = `${fmtNum(m.M_cw, 4)} N·m`;
+        dom.resM1Cm.textContent = `${fmtNum(m.M_cw * 100, 2)} N·cm`;
+
+        dom.resNetMLabel.textContent = 'Chênh lệch mômen ∑M:';
+        dom.resNetM.textContent = `${m.netM >= 0 ? '+' : ''}${fmtNum(m.netM, 4)} N·m`;
+
+        updateStatusBadges(
+          m.isBalanced,
+          m.momentEq,
+          m.isBalanced
+            ? `CÂN THĂNG BẰNG (Kim chỉ vạch 0)`
+            : m.netM > 0
+              ? `Đòn cân lệch phải (Quả cân nặng hơn)`
+              : `Đòn cân lệch trái (Vật cân nặng hơn)`,
+          simState.scType === 'equal'
+            ? `Với <strong>cân đòn đều</strong> (d₁ = d₂), khi kim chỉ vạch 0 thì m_vật = m_chuẩn.`
+            : `Với <strong>cân tiểu ly / cân tạ</strong> (d₂ > d₁), chỉ cần quả cân nhỏ trượt xa trục (d₂ lớn) vẫn cân bằng được vật nặng có d₁ nhỏ: m_vật = m_chuẩn · (d₂/d₁).`
+        );
+      } else {
+        const alphaRad = (simState.wrAngleDeg * Math.PI) / 180;
+        dom.wrForceVal.textContent = `${simState.wrForce} N`;
+        dom.wrRadiusVal.textContent = `${fmtNum(simState.wrRadiusCm, 1)} cm`;
+        dom.wrAngleVal.textContent = `${simState.wrAngleDeg}° (sin α = ${fmtNum(Math.sin(alphaRad), 2)})`;
+        dom.wrResistVal.textContent = `${fmtNum(simState.wrResistNm, 1)} N·m`;
+        dom.wrArmBadge.textContent = `d = ${fmtNum(m.dCm, 1)} cm`;
+
+        dom.resCard1Label.textContent = 'Lực tác dụng F & Vị trí r';
+        dom.resF2.textContent = `${simState.wrForce} N`;
+        dom.resD1Detail.textContent = `r = ${fmtNum(simState.wrRadiusCm, 1)} cm | α = ${simState.wrAngleDeg}°`;
+
+        dom.resCard2Label.textContent = 'Cánh tay đòn thực tế d = r·sinα';
+        dom.resF1.textContent = `${fmtNum(m.dCm, 2)} cm`;
+        dom.resD2Detail.textContent = `d = ${fmtNum(m.d, 3)} m (so với r = ${fmtNum(m.r, 3)} m)`;
+
+        dom.resCard3Label.textContent = 'Mômen lực kéo (M = F·d)';
+        dom.resM2.textContent = `${fmtNum(m.M_pull, 2)} N·m`;
+        dom.resM2Cm.textContent = simState.wrDirection === 'ccw' ? 'Chiều: Ngược KĐH (Nới)' : 'Chiều: Cùng KĐH (Siết)';
+
+        dom.resCard4Label.textContent = 'Mômen cản của bu-lông (M_cản)';
+        dom.resM1.textContent = `${fmtNum(m.M_res, 2)} N·m`;
+        dom.resM1Cm.textContent = `Ngưỡng bắt đầu xoay`;
+
+        dom.resNetMLabel.textContent = 'Hiệu mômen (M_kéo − M_cản):';
+        dom.resNetM.textContent = `${m.diff >= 0 ? '+' : ''}${fmtNum(m.diff, 2)} N·m`;
+
+        updateStatusBadges(
+          m.isBalanced,
+          m.isThreshold,
+          m.isTurning
+            ? `ĐANG XOAY BU-LÔNG (${simState.wrDirection === 'ccw' ? 'Ngược KĐH' : 'Cùng KĐH'}): M = ${fmtNum(m.M_pull, 1)} > M_cản`
+            : `CHƯA ĐỦ MÔMEN XOAY (Đứng yên): M = ${fmtNum(m.M_pull, 1)} ≤ M_cản`,
+          `Cánh tay đòn là khoảng cách vuông góc từ tâm bu-lông O đến giá của lực: <strong>d = r·sinα</strong>. Khi α = 90°, d đạt cực đại (d = r) giúp tạo mômen lớn nhất.`
+        );
+      }
+    }
+
+    function updateStatusBadges(isBalanced, isNearEq, shortText, conclusionHtml) {
+      dom.statusShortText.textContent = shortText;
+      dom.conclusionText.innerHTML = conclusionHtml;
+
+      if (isBalanced) {
+        dom.canvasStatusBadge.className = 'absolute top-3 left-3 px-3 py-1.5 rounded-lg text-xs font-semibold shadow-sm border backdrop-blur-sm transition-colors duration-200 flex items-center gap-2 bg-emerald-50/95 text-emerald-900 border-emerald-300';
+        dom.statusDot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+        dom.equilibriumPill.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300';
+        dom.equilibriumPill.textContent = simState.mode === 'wrench' ? 'ĐỨNG YÊN / GIỮ CHẶT' : 'ĐÃ CÂN BẰNG';
+      } else if (isNearEq) {
+        dom.canvasStatusBadge.className = 'absolute top-3 left-3 px-3 py-1.5 rounded-lg text-xs font-semibold shadow-sm border backdrop-blur-sm transition-colors duration-200 flex items-center gap-2 bg-blue-50/95 text-blue-900 border-blue-300';
+        dom.statusDot.className = 'w-2 h-2 rounded-full bg-blue-500';
+        dom.equilibriumPill.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-100 text-blue-800 border border-blue-300';
+        dom.equilibriumPill.textContent = 'ĐANG ỔN ĐỊNH';
+      } else {
+        dom.canvasStatusBadge.className = 'absolute top-3 left-3 px-3 py-1.5 rounded-lg text-xs font-semibold shadow-sm border backdrop-blur-sm transition-colors duration-200 flex items-center gap-2 bg-amber-50/95 text-amber-900 border-amber-300';
+        dom.statusDot.className = 'w-2 h-2 rounded-full bg-amber-500';
+        dom.equilibriumPill.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-300';
+        dom.equilibriumPill.textContent = simState.mode === 'wrench' ? 'ĐANG XOAY' : 'CHƯA CÂN BẰNG';
+      }
+    }
+
+    function switchMode(newMode) {
+      simState.mode = newMode;
+      simState.isDragging = false;
+
+      dom.modeTabBtns.forEach((btn) => {
+        const active = btn.dataset.mode === newMode;
+        btn.className = active
+          ? 'mode-tab-btn px-2 py-1.5 rounded-lg text-[11px] font-semibold border transition flex items-center justify-center gap-1 cursor-pointer bg-[#000080] text-white border-[#000080] shadow-xs'
+          : 'mode-tab-btn px-2 py-1.5 rounded-lg text-[11px] font-semibold border transition flex items-center justify-center gap-1 cursor-pointer bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100';
+      });
+
+      dom.controlsDisk.classList.toggle('hidden', newMode !== 'disk');
+      dom.controlsDisk.classList.toggle('flex', newMode === 'disk');
+      dom.controlsSeesaw.classList.toggle('hidden', newMode !== 'seesaw');
+      dom.controlsSeesaw.classList.toggle('flex', newMode === 'seesaw');
+      dom.controlsScale.classList.toggle('hidden', newMode !== 'scale');
+      dom.controlsScale.classList.toggle('flex', newMode === 'scale');
+      dom.controlsWrench.classList.toggle('hidden', newMode !== 'wrench');
+      dom.controlsWrench.classList.toggle('flex', newMode === 'wrench');
+
+      const meta = {
+        disk: {
+          canvasTitle: 'Màn Hình Mô Phỏng Thí Nghiệm Đĩa Quay & Mômen Lực',
+          panelTitle: 'Bảng Điều Khiển & Kết Quả — Đĩa Mômen',
+          subtitle: 'Thay đổi khối lượng, điểm đặt (vòng đồng tâm) và cánh tay đòn d₁, d₂',
+          badge: 'Thí nghiệm chuẩn',
+          hint: 'Kéo trực tiếp trên đĩa để xoay thử hoặc chỉnh thông số ở bảng bên phải',
+          autoLabel: 'Cân bằng tự động (Gợi ý)'
+        },
+        seesaw: {
+          canvasTitle: 'Ứng Dụng Mômen Lực: Bập Bênh (Đòn Bẩy Loại 1)',
+          panelTitle: 'Bảng Điều Khiển & Kết Quả — Bập Bênh',
+          subtitle: 'Khảo sát điều kiện cân bằng m₁·d₁ = m₂·d₂ khi thay đổi vị trí ngồi',
+          badge: 'Ứng dụng đời sống',
+          hint: 'Kéo nghiêng thanh bập bênh trên màn hình hoặc chỉnh khối lượng, vị trí',
+          autoLabel: 'Cân bằng bập bênh'
+        },
+        scale: {
+          canvasTitle: 'Ứng Dụng Mômen Lực: Cân Đòn Đều & Cân Tiểu Ly',
+          panelTitle: 'Bảng Điều Khiển & Kết Quả — Cân Đòn',
+          subtitle: 'So sánh cân đòn đối xứng (d₁ = d₂) và cân tạ đòn không đều (d₂ > d₁)',
+          badge: 'Dụng cụ đo lường',
+          hint: 'Kéo nhẹ đòn cân để thử độ nhạy hoặc chỉnh quả cân chuẩn',
+          autoLabel: 'Cân bằng kim chỉ 0'
+        },
+        wrench: {
+          canvasTitle: 'Ứng Dụng Mômen Lực: Cờ-lê Vặn Bu-lông (Phân biệt r và d)',
+          panelTitle: 'Bảng Điều Khiển & Kết Quả — Cờ-lê',
+          subtitle: 'Quan sát cánh tay đòn d = r·sinα thay đổi theo góc đặt lực α',
+          badge: 'Cơ khí & Kỹ thuật',
+          hint: 'Thay đổi góc lực α và khoảng cách cầm r để đạt mômen thắng M_cản',
+          autoLabel: 'Đặt lực đạt ngưỡng M_cản'
+        }
+      }[newMode];
+
+      dom.canvasMainTitle.textContent = meta.canvasTitle;
+      dom.panelModeTitle.textContent = meta.panelTitle;
+      dom.panelModeSubtitle.textContent = meta.subtitle;
+      dom.modeCategoryBadge.textContent = meta.badge;
+      dom.canvasHintText.textContent = meta.hint;
+      dom.autoBalanceLabel.textContent = meta.autoLabel;
+
+      syncUI();
+      drawSimulation();
+    }
+
+    function applyAutoBalance() {
+      if (simState.mode === 'disk') {
+        const targetD2 = (simState.m2 * simState.d1Cm) / simState.m1;
+        if (targetD2 >= 3.0 && targetD2 <= 24.0) {
+          simState.d2Cm = Math.round(targetD2 * 2) / 2;
+        } else {
+          const targetM1 = (simState.m2 * simState.d1Cm) / simState.d2Cm;
+          simState.m1 = Math.max(50, Math.min(500, Math.round(targetM1 / 10) * 10));
+          simState.d2Cm = Math.round(((simState.m2 * simState.d1Cm) / simState.m1) * 2) / 2;
+        }
+        simState.omega = 0;
+        showToast('Đã gợi ý cấu hình cân bằng M₁ = M₂ trên đĩa quay.', 'success');
+      } else if (simState.mode === 'seesaw') {
+        const targetD2 = (simState.ssM1 * simState.ssD1) / simState.ssM2;
+        if (targetD2 >= 0.2 && targetD2 <= 2.0) {
+          simState.ssD2 = Math.round(targetD2 * 20) / 20;
+        } else {
+          simState.ssM2 = Math.max(10, Math.min(100, Math.round((simState.ssM1 * simState.ssD1) / simState.ssD2 / 2) * 2));
+        }
+        simState.ssTheta = 0;
+        simState.ssOmega = 0;
+        showToast('Đã đưa bập bênh về trạng thái cân bằng nằm ngang.', 'success');
+      } else if (simState.mode === 'scale') {
+        if (simState.scType === 'equal') {
+          simState.scStdMass = simState.scObjMass;
+        } else {
+          const targetD2 = (simState.scObjMass * simState.scD1Cm) / simState.scStdMass;
+          if (targetD2 >= 5.0 && targetD2 <= 30.0) {
+            simState.scD2Cm = Math.round(targetD2 * 2) / 2;
+          } else {
+            simState.scStdMass = Math.max(50, Math.min(1000, Math.round((simState.scObjMass * simState.scD1Cm) / simState.scD2Cm / 10) * 10));
+          }
+        }
+        simState.scTheta = 0;
+        simState.scOmega = 0;
+        showToast('Đã cân bằng đòn cân về vạch số 0.', 'success');
+      } else {
+        const alphaRad = (simState.wrAngleDeg * Math.PI) / 180;
+        const dMeters = (simState.wrRadiusCm / 100) * Math.sin(alphaRad);
+        const reqF = Math.min(200, Math.max(10, Math.round((simState.wrResistNm / Math.max(0.01, dMeters)) / 5) * 5));
+        simState.wrForce = reqF;
+        simState.wrOmega = 0;
+        showToast(`Đã điều chỉnh lực F = ${reqF} N để đạt mômen sát ngưỡng cản.`, 'success');
+      }
+      syncUI();
+    }
+
+    function recordExperimentData() {
+      const m = computeMetrics();
+      const idx = simState.records.length + 1;
+      let modeName = '';
+      let p1 = '';
+      let p2 = '';
+      let momentStr = '';
+      let statusStr = '';
+
+      if (simState.mode === 'disk') {
+        modeName = 'Đĩa mômen';
+        p1 = `m₂=${simState.m2}g, d₁=${fmtNum(simState.d1Cm, 1)}cm`;
+        p2 = `m₁=${simState.m1}g, d₂=${fmtNum(simState.d2Cm, 1)}cm`;
+        momentStr = `M₂=${fmtNum(m.M2, 3)} | M₁=${fmtNum(m.M1, 3)}`;
+        statusStr = m.isBalanced ? 'Cân bằng' : 'Lệch mômen';
+      } else if (simState.mode === 'seesaw') {
+        modeName = 'Bập bênh';
+        p1 = `m₁=${simState.ssM1}kg, d₁=${fmtNum(simState.ssD1, 2)}m`;
+        p2 = `m₂=${simState.ssM2}kg, d₂=${fmtNum(simState.ssD2, 2)}m`;
+        momentStr = `M₁=${fmtNum(m.M_ccw, 1)} | M₂=${fmtNum(m.M_cw, 1)}`;
+        statusStr = m.isBalanced ? 'Cân bằng' : 'Nghiêng';
+      } else if (simState.mode === 'scale') {
+        modeName = 'Cân đòn';
+        p1 = `m_vật=${simState.scObjMass}g, d₁=${fmtNum(simState.scD1Cm, 1)}cm`;
+        p2 = `m_cân=${simState.scStdMass}g, d₂=${fmtNum(simState.scD2Cm, 1)}cm`;
+        momentStr = `M₁=${fmtNum(m.M_ccw, 3)} | M₂=${fmtNum(m.M_cw, 3)}`;
+        statusStr = m.isBalanced ? 'Thăng bằng' : 'Lệch kim';
+      } else {
+        modeName = 'Cờ-lê';
+        p1 = `F=${simState.wrForce}N, r=${fmtNum(simState.wrRadiusCm, 1)}cm`;
+        p2 = `α=${simState.wrAngleDeg}°, d=${fmtNum(m.dCm, 1)}cm`;
+        momentStr = `M=${fmtNum(m.M_pull, 2)} / ${fmtNum(m.M_res, 2)}`;
+        statusStr = m.isTurning ? 'Xoay bu-lông' : 'Đứng yên';
+      }
+
+      simState.records.unshift({ idx, modeName, p1, p2, momentStr, statusStr, ok: m.isBalanced || m.isTurning });
+      renderRecordsTable();
+      showToast(`Đã ghi nhận lần đo #${idx} (${modeName}).`, 'info');
+    }
+
+    function renderRecordsTable() {
+      dom.logCountBadge.textContent = `${simState.records.length} lần ghi`;
+      if (simState.records.length === 0) {
+        dom.logTableBody.innerHTML = `
+          <tr id="emptyLogRow">
+            <td colspan="6" class="py-3 px-2 text-center text-slate-400 italic">
+              Chưa có số liệu ghi nhận. Hãy điều chỉnh và nhấn "Ghi nhận số liệu".
+            </td>
+          </tr>`;
+        return;
+      }
+
+      dom.logTableBody.innerHTML = simState.records
+        .map(
+          (r) => `
+          <tr class="hover:bg-slate-50">
+            <td class="py-1.5 px-1.5 font-semibold text-slate-600">${r.idx}</td>
+            <td class="py-1.5 px-1.5 font-medium text-[#000080]">${r.modeName}</td>
+            <td class="py-1.5 px-1.5">${r.p1}</td>
+            <td class="py-1.5 px-1.5">${r.p2}</td>
+            <td class="py-1.5 px-1.5 font-mono">${r.momentStr}</td>
+            <td class="py-1.5 px-1.5">
+              <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${r.ok ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+                ${r.statusStr}
+              </span>
+            </td>
+          </tr>`
+        )
+        .join('');
+    }
+
+    function resetExperiment() {
+      if (simState.mode === 'disk') {
+        simState.m2 = 150;
+        simState.d1Cm = 12.0;
+        simState.m1 = 200;
+        simState.d2Cm = 9.0;
+        simState.theta = 0;
+        simState.omega = 0;
+      } else if (simState.mode === 'seesaw') {
+        simState.ssM1 = 40;
+        simState.ssD1 = 1.50;
+        simState.ssM2 = 60;
+        simState.ssD2 = 1.00;
+        simState.ssTheta = 0;
+        simState.ssOmega = 0;
+      } else if (simState.mode === 'scale') {
+        simState.scType = 'equal';
+        dom.scaleTypeSelect.value = 'equal';
+        simState.scObjMass = 300;
+        simState.scD1Cm = 15.0;
+        simState.scStdMass = 300;
+        simState.scD2Cm = 15.0;
+        simState.scTheta = 0;
+        simState.scOmega = 0;
+      } else {
+        simState.wrForce = 80;
+        simState.wrRadiusCm = 20.0;
+        simState.wrDirection = 'ccw';
+        dom.wrDirSelect.value = 'ccw';
+        simState.wrAngleDeg = 90;
+        simState.wrResistNm = 16.0;
+        simState.wrTheta = 0;
+        simState.wrOmega = 0;
+      }
+      syncUI();
+      showToast('Đã đặt lại thông số mặc định của mô hình hiện tại.', 'info');
+    }
+
+    /**
+     * Điều chỉnh kích thước Canvas theo khung chứa & cập nhật tỷ lệ hiển thị
+     */
+    function resizeCanvas() {
+      const rect = dom.canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      const width = Math.max(280, rect.width);
+      const height = Math.max(240, rect.height);
+
+      dom.canvas.width = Math.round(width * dpr);
+      dom.canvas.height = Math.round(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      layoutMetrics.width = width;
+      layoutMetrics.height = height;
+      layoutMetrics.ox = width * 0.40;
+      layoutMetrics.oy = height * 0.44;
+      layoutMetrics.pxPerCm = Math.max(4.5, Math.min((width * 0.34) / 24, (height * 0.36) / 24));
+
+      drawSimulation();
+    }
+
+    /**
+     * Vòng lặp hoạt ảnh chính (requestAnimationFrame)
+     */
+    let lastTimestamp = performance.now();
+    let lastUiSyncTime = 0;
+    function animationLoop(now) {
+      const dt = Math.min(0.05, (now - lastTimestamp) / 1000);
+      lastTimestamp = now;
+
+      const prevOmega = simState.mode === 'disk' ? simState.omega
+        : simState.mode === 'seesaw' ? simState.ssOmega
+        : simState.mode === 'scale' ? simState.scOmega
+        : simState.wrOmega;
+
+      stepPhysics(dt);
+      drawSimulation();
+
+      const curOmega = simState.mode === 'disk' ? simState.omega
+        : simState.mode === 'seesaw' ? simState.ssOmega
+        : simState.mode === 'scale' ? simState.scOmega
+        : simState.wrOmega;
+
+      if (Math.abs(curOmega - prevOmega) > 0.001 || (now - lastUiSyncTime) > 120) {
+        lastUiSyncTime = now;
+        syncUI();
+      }
+
+      requestAnimationFrame(animationLoop);
+    }
+
+    /**
+     * =========================================================================
+     * TƯƠNG TÁC CHUỘT / CẢM ỨNG TRÊN CANVAS & SỰ KIỆN ĐIỀU KHIỂN
+     * =========================================================================
+     */
+
+    function getPointerPos(evt) {
+      const rect = dom.canvas.getBoundingClientRect();
+      const clientX = evt.touches && evt.touches.length > 0 ? evt.touches[0].clientX : evt.clientX;
+      const clientY = evt.touches && evt.touches.length > 0 ? evt.touches[0].clientY : evt.clientY;
+      return {
+        x: clientX - rect.left,
+        y: clientY - rect.top
+      };
+    }
+
+    function handlePointerDown(evt) {
+      const pos = getPointerPos(evt);
+      if (simState.mode === 'disk') {
+        const dist = Math.hypot(pos.x - layoutMetrics.ox, pos.y - layoutMetrics.oy);
+        const maxDiskR = 24.5 * layoutMetrics.pxPerCm;
+        if (dist <= maxDiskR) {
+          simState.isDragging = true;
+          simState.omega = 0;
+          simState.dragStartAngle = Math.atan2(pos.y - layoutMetrics.oy, pos.x - layoutMetrics.ox);
+          simState.dragStartTheta = simState.theta;
+        }
+      } else if (simState.mode === 'seesaw' || simState.mode === 'scale') {
+        const dist = Math.hypot(pos.x - layoutMetrics.pivotX, pos.y - layoutMetrics.pivotY);
+        if (dist <= layoutMetrics.interactRadius) {
+          simState.isDragging = true;
+          simState.dragStartAngle = Math.atan2(pos.y - layoutMetrics.pivotY, pos.x - layoutMetrics.pivotX);
+          if (simState.mode === 'seesaw') {
+            simState.ssOmega = 0;
+            simState.dragStartTheta = simState.ssTheta;
+          } else {
+            simState.scOmega = 0;
+            simState.dragStartTheta = simState.scTheta;
+          }
+        }
+      }
+    }
+
+    function handlePointerMove(evt) {
+      if (!simState.isDragging) return;
+      const pos = getPointerPos(evt);
+      const cx = simState.mode === 'disk' ? layoutMetrics.ox : layoutMetrics.pivotX;
+      const cy = simState.mode === 'disk' ? layoutMetrics.oy : layoutMetrics.pivotY;
+
+      const curAngle = Math.atan2(pos.y - cy, pos.x - cx);
+      let delta = curAngle - simState.dragStartAngle;
+      if (delta > Math.PI) delta -= Math.PI * 2;
+      if (delta < -Math.PI) delta += Math.PI * 2;
+
+      if (simState.mode === 'disk') {
+        const maxTheta = 0.52;
+        simState.theta = Math.max(-maxTheta, Math.min(maxTheta, simState.dragStartTheta + delta));
+      } else if (simState.mode === 'seesaw') {
+        const maxTilt = 0.34;
+        simState.ssTheta = Math.max(-maxTilt, Math.min(maxTilt, simState.dragStartTheta + delta));
+      } else if (simState.mode === 'scale') {
+        const maxTilt = 0.32;
+        simState.scTheta = Math.max(-maxTilt, Math.min(maxTilt, simState.dragStartTheta + delta));
+      }
+    }
+
+    function handlePointerUp() {
+      if (simState.isDragging) {
+        simState.isDragging = false;
+      }
+    }
+
+    function bindEvents() {
+      window.addEventListener('resize', resizeCanvas);
+
+      // Mode switcher tabs
+      dom.modeTabBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          switchMode(btn.dataset.mode);
+        });
+      });
+
+      // Canvas mouse & touch events
+      dom.canvas.addEventListener('mousedown', handlePointerDown);
+      window.addEventListener('mousemove', handlePointerMove);
+      window.addEventListener('mouseup', handlePointerUp);
+
+      dom.canvas.addEventListener('touchstart', handlePointerDown, { passive: true });
+      window.addEventListener('touchmove', handlePointerMove, { passive: true });
+      window.addEventListener('touchend', handlePointerUp);
+
+      // Gravity selector
+      dom.gravitySelect.addEventListener('change', (e) => {
+        simState.g = parseFloat(e.target.value) || 9.8;
+        syncUI();
+      });
+
+      // --- Mode 1: Disk controls ---
+      dom.mass2Slider.addEventListener('input', (e) => {
+        simState.m2 = parseInt(e.target.value, 10);
+        syncUI();
+      });
+      dom.ring2Select.addEventListener('change', (e) => {
+        if (e.target.value !== '') {
+          simState.d1Cm = parseFloat(e.target.value);
+          syncUI();
+        }
+      });
+      dom.d1Slider.addEventListener('input', (e) => {
+        simState.d1Cm = parseFloat(e.target.value);
+        syncUI();
+      });
+      dom.mass1Slider.addEventListener('input', (e) => {
+        simState.m1 = parseInt(e.target.value, 10);
+        syncUI();
+      });
+      dom.ring1Select.addEventListener('change', (e) => {
+        if (e.target.value !== '') {
+          simState.d2Cm = parseFloat(e.target.value);
+          syncUI();
+        }
+      });
+      dom.d2Slider.addEventListener('input', (e) => {
+        simState.d2Cm = parseFloat(e.target.value);
+        syncUI();
+      });
+
+      // --- Mode 2: Seesaw controls ---
+      dom.ssMass1Slider.addEventListener('input', (e) => {
+        simState.ssM1 = parseInt(e.target.value, 10);
+        syncUI();
+      });
+      dom.ssD1Slider.addEventListener('input', (e) => {
+        simState.ssD1 = parseFloat(e.target.value);
+        syncUI();
+      });
+      dom.ssMass2Slider.addEventListener('input', (e) => {
+        simState.ssM2 = parseInt(e.target.value, 10);
+        syncUI();
+      });
+      dom.ssD2Slider.addEventListener('input', (e) => {
+        simState.ssD2 = parseFloat(e.target.value);
+        syncUI();
+      });
+
+      // --- Mode 3: Balance Scale controls ---
+      dom.scaleTypeSelect.addEventListener('change', (e) => {
+        simState.scType = e.target.value;
+        if (simState.scType === 'equal') {
+          simState.scD1Cm = 15.0;
+          simState.scD2Cm = 15.0;
+        } else {
+          simState.scD1Cm = 5.0;
+          simState.scD2Cm = 15.0;
+        }
+        syncUI();
+      });
+      dom.scObjMassSlider.addEventListener('input', (e) => {
+        simState.scObjMass = parseInt(e.target.value, 10);
+        syncUI();
+      });
+      dom.scStdMassSlider.addEventListener('input', (e) => {
+        simState.scStdMass = parseInt(e.target.value, 10);
+        syncUI();
+      });
+      dom.scD2Slider.addEventListener('input', (e) => {
+        simState.scD2Cm = parseFloat(e.target.value);
+        syncUI();
+      });
+
+      // --- Mode 4: Wrench controls ---
+      dom.wrForceSlider.addEventListener('input', (e) => {
+        simState.wrForce = parseInt(e.target.value, 10);
+        syncUI();
+      });
+      dom.wrRadiusSlider.addEventListener('input', (e) => {
+        simState.wrRadiusCm = parseFloat(e.target.value);
+        syncUI();
+      });
+      dom.wrDirSelect.addEventListener('change', (e) => {
+        simState.wrDirection = e.target.value === 'cw' ? 'cw' : 'ccw';
+        syncUI();
+      });
+      dom.wrAngleSlider.addEventListener('input', (e) => {
+        simState.wrAngleDeg = parseInt(e.target.value, 10);
+        syncUI();
+      });
+      dom.wrResistSlider.addEventListener('input', (e) => {
+        simState.wrResistNm = parseFloat(e.target.value);
+        syncUI();
+      });
+
+      // Action buttons
+      dom.autoBalanceBtn.addEventListener('click', applyAutoBalance);
+      dom.recordDataBtn.addEventListener('click', recordExperimentData);
+      dom.resetBtn.addEventListener('click', resetExperiment);
+    }
+
+    // Khởi tạo ứng dụng khi tải trang
+    window.addEventListener('DOMContentLoaded', () => {
+      populateRingSelects();
+      bindEvents();
+      resizeCanvas();
+      syncUI();
+      requestAnimationFrame(animationLoop);
+    });
+  </script>
+</body>
+</html>

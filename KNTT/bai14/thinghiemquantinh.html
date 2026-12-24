@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mô phỏng 3D: 4 Ứng dụng Quán tính (Three.js)</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+        body {
+            overflow: hidden;
+            background-color: #0f172a;
+            color: #f8fafc;
+        }
+        #canvas-container {
+            width: 100vw;
+            height: 100vh;
+            display: block;
+        }
+        /* Modern Floating UI Control Panel */
+        #ui-panel {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            width: 340px;
+            max-height: calc(100vh - 40px);
+            overflow-y: auto;
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+            z-index: 10;
+        }
+        h1 {
+            font-size: 1.15rem;
+            font-weight: 700;
+            margin-bottom: 4px;
+            color: #38bdf8;
+        }
+        .subtitle {
+            font-size: 0.8rem;
+            color: #94a3b8;
+            margin-bottom: 16px;
+        }
+        .tab-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 18px;
+        }
+        .tab-btn {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: #e2e8f0;
+            padding: 8px 10px;
+            border-radius: 10px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+        }
+        .tab-btn:hover {
+            background: rgba(56, 189, 248, 0.2);
+            border-color: #38bdf8;
+        }
+        .tab-btn.active {
+            background: #0284c7;
+            border-color: #38bdf8;
+            color: #fff;
+            box-shadow: 0 0 12px rgba(56, 189, 248, 0.35);
+        }
+        .control-group {
+            margin-bottom: 14px;
+        }
+        .control-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.82rem;
+            margin-bottom: 6px;
+            color: #cbd5e1;
+        }
+        .control-val {
+            color: #38bdf8;
+            font-weight: 600;
+        }
+        input[type="range"] {
+            width: 100%;
+            accent-color: #38bdf8;
+            cursor: pointer;
+        }
+        .action-row {
+            display: flex;
+            gap: 8px;
+            margin-top: 16px;
+        }
+        .btn {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: transform 0.1s, opacity 0.2s;
+        }
+        .btn:active {
+            transform: scale(0.97);
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #0284c7, #2563eb);
+            color: white;
+        }
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: #e2e8f0;
+        }
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.18);
+        }
+        #info-box {
+            margin-top: 16px;
+            padding: 12px;
+            background: rgba(0, 0, 0, 0.28);
+            border-left: 3px solid #38bdf8;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            line-height: 1.45;
+            color: #cbd5e1;
+        }
+        #hint {
+            position: absolute;
+            bottom: 16px;
+            right: 20px;
+            font-size: 0.78rem;
+            color: rgba(226, 232, 240, 0.7);
+            background: rgba(15, 23, 42, 0.7);
+            padding: 6px 12px;
+            border-radius: 20px;
+            pointer-events: none;
+        }
+        @media (max-width: 600px) {
+            #ui-panel {
+                width: calc(100vw - 24px);
+                top: 12px;
+                left: 12px;
+                padding: 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div id="canvas-container"></div>
+
+<div id="ui-panel">
+    <h1>Mô phỏng 3D: Quán tính</h1>
+    <div class="subtitle">Định luật I Newton &mdash; 4 Ứng dụng thực tế</div>
+
+    <div class="tab-grid">
+        <button class="tab-btn active" data-scene="tablecloth">1. Giật khăn bàn</button>
+        <button class="tab-btn" data-scene="bus">2. Xe buýt phanh</button>
+        <button class="tab-btn" data-scene="hammer">3. Đóng đầu búa</button>
+        <button class="tab-btn" data-scene="coin">4. Đồng xu & thẻ</button>
+    </div>
+
+    <div class="control-group">
+        <div class="control-label">
+            <span id="param1-label">Lực / Tốc độ kéo khăn</span>
+            <span class="control-val" id="param1-val">18.0</span>
+        </div>
+        <input type="range" id="param1-slider" min="2" max="25" step="0.5" value="18">
+    </div>
+
+    <div class="control-group">
+        <div class="control-label">
+            <span id="param2-label">Hệ số ma sát (&mu;)</span>
+            <span class="control-val" id="param2-val">0.08</span>
+        </div>
+        <input type="range" id="param2-slider" min="0.01" max="0.60" step="0.01" value="0.08">
+    </div>
+
+    <div class="action-row">
+        <button class="btn btn-primary" id="btn-start">Bắt đầu</button>
+        <button class="btn btn-secondary" id="btn-pause">Tạm dừng</button>
+        <button class="btn btn-secondary" id="btn-reset">Đặt lại</button>
+    </div>
+
+    <div id="info-box">
+        <strong>Hiện tượng:</strong> Kéo khăn trải bàn thật nhanh với ma sát nhỏ giúp xung lượng truyền lên bộ bát đĩa rất bé, chúng giữ nguyên trạng thái đứng yên nhờ quán tính.
+    </div>
+</div>
+
+<div id="hint">Chuột trái: Xoay 360° | Cuộn: Zoom | Chuột phải: Kéo</div>
+
+<!-- Three.js & OrbitControls CDN -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+<script>
+    // ==========================================
+    // 1. KHỞI TẠO KHÔNG GIAN 3D (SCENE, CAMERA, RENDERER)
+    // ==========================================
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0f172a);
+    scene.fog = new THREE.FogExp2(0x0f172a, 0.018);
+
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 200);
+    camera.position.set(0, 5.5, 11);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.target.set(0, 2, 0);
+
+    // Ánh sáng
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.55);
+    scene.add(ambientLight);
+
+    const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
+    dirLight.position.set(8, 14, 10);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.width = 2048;
+    dirLight.shadow.mapSize.height = 2048;
+    scene.add(dirLight);
+
+    const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.35);
+    rimLight.position.set(-8, 6, -8);
+    scene.add(rimLight);
+
+    // Sàn & lưới tọa độ
+    const grid = new THREE.GridHelper(30, 30, 0x334155, 0x1e293b);
+    scene.add(grid);
+
+    const floorGeo = new THREE.PlaneGeometry(40, 40);
+    const floorMat = new THREE.MeshStandardMaterial({ color: 0x0b1120, roughness: 0.9 });
+    const floor = new THREE.Mesh(floorGeo, floorMat);
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    // ==========================================
+    // 2. QUẢN LÝ TRẠNG THÁI & GIAO DIỆN
+    // ==========================================
+    let currentSceneKey = 'tablecloth';
+    let isRunning = false;
+    let isPaused = false;
+    let simTime = 0;
+
+    const groups = {
+        tablecloth: new THREE.Group(),
+        bus: new THREE.Group(),
+        hammer: new THREE.Group(),
+        coin: new THREE.Group()
+    };
+    Object.values(groups).forEach(g => scene.add(g));
+
+    const param1Slider = document.getElementById('param1-slider');
+    const param2Slider = document.getElementById('param2-slider');
+    const param1Label = document.getElementById('param1-label');
+    const param2Label = document.getElementById('param2-label');
+    const param1Val = document.getElementById('param1-val');
+    const param2Val = document.getElementById('param2-val');
+    const infoBox = document.getElementById('info-box');
+
+    // ==========================================
+    // 3. XÂY DỰNG 4 MÔ HÌNH 3D
+    // ==========================================
+
+    // --- Kịch bản 1: Giật khăn trải bàn ---
+    let clothMesh, dishesGroup, dishVelX = 0, clothX = 0;
+    function buildTableclothScene() {
+        const g = groups.tablecloth;
+        // Mặt bàn
+        const tableTop = new THREE.Mesh(
+            new THREE.BoxGeometry(6, 0.25, 3.6),
+            new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.6 })
+        );
+        tableTop.position.set(0, 2.2, 0);
+        tableTop.castShadow = true;
+        tableTop.receiveShadow = true;
+        g.add(tableTop);
+
+        // 4 chân bàn
+        const legGeo = new THREE.BoxGeometry(0.25, 2.2, 0.25);
+        const legMat = new THREE.MeshStandardMaterial({ color: 0x451a03 });
+        [[-2.6, 1.1, -1.4], [2.6, 1.1, -1.4], [-2.6, 1.1, 1.4], [2.6, 1.1, 1.4]].forEach(p => {
+            const leg = new THREE.Mesh(legGeo, legMat);
+            leg.position.set(...p);
+            leg.castShadow = true;
+            g.add(leg);
+        });
+
+        // Khăn trải bàn
+        clothMesh = new THREE.Mesh(
+            new THREE.BoxGeometry(4.8, 0.04, 2.8),
+            new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.8 })
+        );
+        clothMesh.position.set(0, 2.345, 0);
+        clothMesh.castShadow = true;
+        clothMesh.receiveShadow = true;
+        g.add(clothMesh);
+
+        // Bộ bát đĩa trên khăn
+        dishesGroup = new THREE.Group();
+        dishesGroup.position.set(0, 2.365, 0);
+        const ceramicMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.2, metalness: 0.1 });
+
+        // Đĩa
+        const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.45, 0.12, 32), ceramicMat);
+        plate.position.set(-0.9, 0.06, 0.3);
+        plate.castShadow = true;
+        dishesGroup.add(plate);
+
+        // Bình hoa / Ly
+        const vase = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.4, 1.1, 24), new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.2 }));
+        vase.position.set(0.6, 0.55, -0.2);
+        vase.castShadow = true;
+        dishesGroup.add(vase);
+
+        // Chén nhỏ
+        const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.18, 0.42, 24), ceramicMat);
+        cup.position.set(-0.1, 0.21, -0.6);
+        cup.castShadow = true;
+        dishesGroup.add(cup);
+
+        g.add(dishesGroup);
+    }
+
+    // --- Kịch bản 2: Hành khách trên xe buýt ---
+    let busGroup, torsoPivot, busPosX = -5, busVelX = 6, torsoAngle = 0, torsoAngVel = 0;
+    function buildBusScene() {
+        const g = groups.bus;
+        // Mặt đường
+        const road = new THREE.Mesh(
+            new THREE.BoxGeometry(28, 0.1, 4.5),
+            new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.9 })
+        );
+        road.position.set(0, 0.05, 0);
+        road.receiveShadow = true;
+        g.add(road);
+
+        busGroup = new THREE.Group();
+        busGroup.position.set(-5, 0.1, 0);
+
+        // Khung gầm xe
+        const chassis = new THREE.Mesh(
+            new THREE.BoxGeometry(6.5, 0.4, 2.4),
+            new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.4 })
+        );
+        chassis.position.set(0, 0.65, 0);
+        chassis.castShadow = true;
+        busGroup.add(chassis);
+
+        // Vỏ xe trong suốt nhìn thấy bên trong
+        const shell = new THREE.Mesh(
+            new THREE.BoxGeometry(6.4, 2.1, 2.3),
+            new THREE.MeshStandardMaterial({ color: 0xfef08a, transparent: true, opacity: 0.25, roughness: 0.1 })
+        );
+        shell.position.set(0, 1.9, 0);
+        busGroup.add(shell);
+
+        // 4 bánh xe
+        const wheelGeo = new THREE.CylinderGeometry(0.5, 0.5, 0.3, 24);
+        const wheelMat = new THREE.MeshStandardMaterial({ color: 0x0f172a });
+        [[-2.1, 0.5, 1.2], [2.1, 0.5, 1.2], [-2.1, 0.5, -1.2], [2.1, 0.5, -1.2]].forEach(p => {
+            const w = new THREE.Mesh(wheelGeo, wheelMat);
+            w.rotation.x = Math.PI / 2;
+            w.position.set(...p);
+            busGroup.add(w);
+        });
+
+        // Cột tay nắm & hành khách
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 2.0, 12), new THREE.MeshStandardMaterial({ color: 0x94a3b8 }));
+        pole.position.set(0.8, 1.85, 0);
+        busGroup.add(pole);
+
+        // Chân hành khách cố định trên sàn xe
+        const legs = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.9, 0.4), new THREE.MeshStandardMaterial({ color: 0x1d4ed8 }));
+        legs.position.set(0, 1.3, 0);
+        busGroup.add(legs);
+
+        // Khớp hông để thân trên ngả/chúi
+        torsoPivot = new THREE.Group();
+        torsoPivot.position.set(0, 1.75, 0);
+
+        const torso = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.85, 0.48), new THREE.MeshStandardMaterial({ color: 0xef4444 }));
+        torso.position.set(0, 0.425, 0);
+        torsoPivot.add(torso);
+
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 20, 20), new THREE.MeshStandardMaterial({ color: 0xfdba74 }));
+        head.position.set(0, 1.08, 0);
+        torsoPivot.add(head);
+
+        busGroup.add(torsoPivot);
+        g.add(busGroup);
+    }
+
+    // --- Kịch bản 3: Đóng đầu búa vào cán ---
+    let hammerGroup, hammerHeadMesh, hammerY = 3.2, hammerVelY = 0, headOffsetY = 0.6;
+    function buildHammerScene() {
+        const g = groups.hammer;
+        // Bệ đá cứng dưới sàn
+        const anvil = new THREE.Mesh(
+            new THREE.BoxGeometry(3.2, 0.6, 2.2),
+            new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.7 })
+        );
+        anvil.position.set(0, 0.3, 0);
+        anvil.receiveShadow = true;
+        anvil.castShadow = true;
+        g.add(anvil);
+
+        hammerGroup = new THREE.Group();
+        hammerGroup.position.set(0, 3.2, 0);
+
+        // Cán búa bằng gỗ
+        const handle = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.16, 0.19, 3.6, 16),
+            new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.7 })
+        );
+        handle.position.set(0, 1.8, 0);
+        handle.castShadow = true;
+        hammerGroup.add(handle);
+
+        // Đầu búa bằng sắt nặng (có thể trượt dọc cán)
+        hammerHeadMesh = new THREE.Mesh(
+            new THREE.BoxGeometry(1.7, 0.65, 0.65),
+            new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.7, roughness: 0.3 })
+        );
+        hammerHeadMesh.position.set(0, 3.2, 0);
+        hammerHeadMesh.castShadow = true;
+        hammerGroup.add(hammerHeadMesh);
+
+        g.add(hammerGroup);
+    }
+
+    // --- Kịch bản 4: Đồng xu và tấm thẻ trên miệng ly ---
+    let cardMesh, coinMesh, cardX = 0, coinY = 2.7, coinVelY = 0, coinX = 0, coinVelX = 0;
+    function buildCoinScene() {
+        const g = groups.coin;
+        // Bàn đỡ
+        const base = new THREE.Mesh(
+            new THREE.CylinderGeometry(2.5, 2.5, 0.2, 32),
+            new THREE.MeshStandardMaterial({ color: 0x1e293b })
+        );
+        base.position.set(0, 0.1, 0);
+        base.receiveShadow = true;
+        g.add(base);
+
+        // Ly thủy tinh trong suốt
+        const glassMat = new THREE.MeshStandardMaterial({
+            color: 0xbae6fd,
+            transparent: true,
+            opacity: 0.35,
+            roughness: 0.1,
+            metalness: 0.1
+        });
+        const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.75, 2.2, 32, 1, true), glassMat);
+        cup.position.set(0, 1.3, 0);
+        g.add(cup);
+
+        const cupBottom = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 0.1, 32), glassMat);
+        cupBottom.position.set(0, 0.25, 0);
+        g.add(cupBottom);
+
+        // Tấm thẻ cứng
+        cardMesh = new THREE.Mesh(
+            new THREE.BoxGeometry(2.8, 0.06, 2.2),
+            new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.5 })
+        );
+        cardMesh.position.set(0, 2.43, 0);
+        cardMesh.castShadow = true;
+        g.add(cardMesh);
+
+        // Đồng xu vàng
+        coinMesh = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.38, 0.38, 0.09, 32),
+            new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.85, roughness: 0.2 })
+        );
+        coinMesh.position.set(0, 2.51, 0);
+        coinMesh.castShadow = true;
+        g.add(coinMesh);
+    }
+
+    buildTableclothScene();
+    buildBusScene();
+    buildHammerScene();
+    buildCoinScene();
+
+    // ==========================================
+    // 4. CHUYỂN ĐỔI KỊCH BẢN & ĐẶT LẠI
+    // ==========================================
+    const sceneConfigs = {
+        tablecloth: {
+            cam: [0, 5.2, 9.5], target: [0, 2.2, 0],
+            p1: ['Tốc độ giật khăn (m/s)', 2, 25, 0.5, 18],
+            p2: ['Hệ số ma sát (μ)', 0.01, 0.5, 0.01, 0.06],
+            info: '<strong>Giật khăn trải bàn:</strong> Kéo khăn với vận tốc lớn và ma sát nhỏ khiến thời gian tiếp xúc rất ngắn, lực ma sát không kịp làm bộ bát đĩa dịch chuyển đáng kể.'
+        },
+        bus: {
+            cam: [0, 4.2, 12], target: [0, 1.8, 0],
+            p1: ['Gia tốc phanh |a| (m/s²)', 2, 20, 0.5, 10],
+            p2: ['Vận tốc ban đầu (m/s)', 3, 12, 0.5, 7],
+            info: '<strong>Xe buýt phanh gấp:</strong> Khi xe giảm tốc đột ngột, chân hành khách dừng lại cùng sàn xe nhưng phần thân trên tiếp tục lao về trước do quán tính.'
+        },
+        hammer: {
+            cam: [0, 3.2, 8.5], target: [0, 2.5, 0],
+            p1: ['Tốc độ đập cán (m/s)', 2, 14, 0.5, 8],
+            p2: ['Độ ma sát cán–đầu', 0.2, 1.0, 0.05, 0.45],
+            info: '<strong>Đóng đầu búa:</strong> Khi chuôi cán chạm bệ đá và dừng lại đột ngột, đầu búa nặng nhờ quán tính tiếp tục chuyển động xuống dưới và lồng chặt vào cán.'
+        },
+        coin: {
+            cam: [0, 3.6, 6.8], target: [0, 1.6, 0],
+            p1: ['Tốc độ búng thẻ (m/s)', 3, 25, 0.5, 16],
+            p2: ['Ma sát thẻ–đồng xu', 0.01, 0.5, 0.01, 0.05],
+            info: '<strong>Đồng xu & tấm thẻ:</strong> Khi búng mạnh tấm thẻ theo phương ngang, đồng xu giữ nguyên trạng thái đứng yên theo phương ngang rồi rơi thẳng đứng vào ly do trọng lực.'
+        }
+    };
+
+    function switchScene(key) {
+        currentSceneKey = key;
+        Object.keys(groups).forEach(k => groups[k].visible = (k === key));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.scene === key));
+
+        const cfg = sceneConfigs[key];
+        camera.position.set(...cfg.cam);
+        controls.target.set(...cfg.target);
+        controls.update();
+
+        param1Label.textContent = cfg.p1[0];
+        param1Slider.min = cfg.p1[1]; param1Slider.max = cfg.p1[2]; param1Slider.step = cfg.p1[3]; param1Slider.value = cfg.p1[4];
+        param1Val.textContent = cfg.p1[4];
+
+        param2Label.textContent = cfg.p2[0];
+        param2Slider.min = cfg.p2[1]; param2Slider.max = cfg.p2[2]; param2Slider.step = cfg.p2[3]; param2Slider.value = cfg.p2[4];
+        param2Val.textContent = cfg.p2[4];
+
+        infoBox.innerHTML = cfg.info;
+        resetSimulation();
+    }
+
+    function resetSimulation() {
+        isRunning = false;
+        isPaused = false;
+        simTime = 0;
+
+        // Reset Tablecloth
+        clothX = 0; dishVelX = 0;
+        clothMesh.position.x = 0;
+        dishesGroup.position.x = 0;
+
+        // Reset Bus
+        busPosX = -5;
+        busVelX = parseFloat(param2Slider.value);
+        torsoAngle = 0;
+        torsoAngVel = 0;
+        busGroup.position.x = busPosX;
+        torsoPivot.rotation.z = 0;
+
+        // Reset Hammer
+        hammerY = 3.2;
+        hammerVelY = 0;
+        headOffsetY = 3.2;
+        hammerGroup.position.y = hammerY;
+        hammerHeadMesh.position.y = headOffsetY;
+
+        // Reset Coin
+        cardX = 0; coinX = 0; coinY = 2.51; coinVelX = 0; coinVelY = 0;
+        cardMesh.position.set(0, 2.43, 0);
+        coinMesh.position.set(0, 2.51, 0);
+    }
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchScene(btn.dataset.scene));
+    });
+
+    param1Slider.addEventListener('input', () => param1Val.textContent = param1Slider.value);
+    param2Slider.addEventListener('input', () => param2Val.textContent = param2Slider.value);
+
+    document.getElementById('btn-start').addEventListener('click', () => {
+        if (!isRunning) {
+            resetSimulation();
+            isRunning = true;
+            isPaused = false;
+        } else if (isPaused) {
+            isPaused = false;
+        }
+    });
+    document.getElementById('btn-pause').addEventListener('click', () => {
+        if (isRunning) isPaused = !isPaused;
+    });
+    document.getElementById('btn-reset').addEventListener('click', resetSimulation);
+
+    // ==========================================
+    // 5. VÒNG LẶP VẬT LÝ & ANIMATION
+    // ==========================================
+    const clock = new THREE.Clock();
+
+    function animate() {
+        requestAnimationFrame(animate);
+        const dt = Math.min(clock.getDelta(), 0.05);
+
+        if (isRunning && !isPaused) {
+            simTime += dt;
+            const p1 = parseFloat(param1Slider.value);
+            const p2 = parseFloat(param2Slider.value);
+
+            if (currentSceneKey === 'tablecloth') {
+                const pullSpeed = p1;
+                const mu = p2;
+                if (clothX < 7.5) {
+                    clothX += pullSpeed * dt;
+                    clothMesh.position.x = clothX;
+                    // Khi khăn còn nằm dưới bát đĩa
+                    if (clothX < 2.6) {
+                        const acc = mu * 9.81;
+                        dishVelX += acc * dt;
+                    }
+                }
+                if (dishVelX > 0) {
+                    // Giảm tốc do ma sát với mặt bàn gỗ sau khi khăn đi qua
+                    dishVelX = Math.max(0, dishVelX - 2.5 * dt);
+                    dishesGroup.position.x += dishVelX * dt;
+                }
+            }
+
+            if (currentSceneKey === 'bus') {
+                const brakeAcc = p1;
+                // Phanh sau 0.6 giây chạy đều
+                if (simTime > 0.6 && busVelX > 0) {
+                    busVelX = Math.max(0, busVelX - brakeAcc * dt);
+                    // Lực quán tính làm thân trên chúi về phía trước (quay quanh trục Z chiều âm)
+                    torsoAngVel += (-brakeAcc * 0.65 - 12 * torsoAngle - 3.5 * torsoAngVel) * dt;
+                } else {
+                    // Đàn hồi trở lại tư thế thẳng đứng khi xe dừng hẳn
+                    torsoAngVel += (-18 * torsoAngle - 5 * torsoAngVel) * dt;
+                }
+                torsoAngle += torsoAngVel * dt;
+                torsoAngle = Math.max(-0.95, Math.min(0.6, torsoAngle));
+                busPosX += busVelX * dt;
+                busGroup.position.x = busPosX;
+                torsoPivot.rotation.z = torsoAngle;
+            }
+
+            if (currentSceneKey === 'hammer') {
+                const strikeSpeed = p1;
+                const friction = p2;
+                if (hammerY > 0.6) {
+                    hammerVelY = -strikeSpeed;
+                    hammerY += hammerVelY * dt;
+                    if (hammerY <= 0.6) {
+                        hammerY = 0.6;
+                        // Đầu búa tiếp tục lao xuống tương đối so với cán
+                        headOffsetY -= Math.min(0.85, (strikeSpeed * 0.14) / (friction + 0.35));
+                        headOffsetY = Math.max(2.15, headOffsetY);
+                    }
+                    hammerGroup.position.y = hammerY;
+                    hammerHeadMesh.position.y += (headOffsetY - hammerHeadMesh.position.y) * 0.25;
+                } else {
+                    hammerHeadMesh.position.y += (headOffsetY - hammerHeadMesh.position.y) * 0.2;
+                }
+            }
+
+            if (currentSceneKey === 'coin') {
+                const flickSpeed = p1;
+                const mu = p2;
+                if (cardX < 6.5) {
+                    cardX += flickSpeed * dt;
+                    cardMesh.position.x = cardX;
+                    if (cardX < 1.35) {
+                        coinVelX += mu * 9.81 * dt;
+                    }
+                }
+                // Đồng xu rơi tự do khi thẻ rời khỏi dưới chân
+                if (cardX >= 1.15 && coinY > 0.35) {
+                    coinVelY -= 9.81 * dt;
+                    coinY += coinVelY * dt;
+                    if (coinY <= 0.35) {
+                        coinY = 0.35;
+                        coinVelX *= 0.2;
+                    }
+                }
+                coinX += coinVelX * dt;
+                coinMesh.position.set(coinX, coinY, 0);
+            }
+        }
+
+        controls.update();
+        renderer.render(scene, camera);
+    }
+
+    switchScene('tablecloth');
+    animate();
+
+    window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+</script>
+</body>
+</html>
